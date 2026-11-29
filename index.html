@@ -2681,6 +2681,7 @@ function listenpickItem(it, onChange){
     btn.addEventListener("click", () => { if (cur){ stopAll(); finishRound(); prog.reset(); kar.clear(); return; }
       cur = true; btn.textContent = "⏹ Dừng"; skip.hidden = false; round(); });
     host.replaceChildren(h("div",{class:"reading karaoke"}, kar.el), prog.el, h("div",{class:"row abtns"}, btn, info, skip));
+    if (NHIFAM){ cur = true; btn.textContent = "⏹ Dừng"; skip.hidden = false; round(); }   /* Nhi và Danny: chọn đúng là tự nghe dò 2 lần rồi sang chép chính tả, không cần bấm */
   }
   const out = Object.assign(base, { quietRetry:false,
     isAnswered(){ return stage !== "pick" || base._sel(); },
