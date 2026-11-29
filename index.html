@@ -2367,8 +2367,12 @@ function playAudio({text, src, rate}, onend, onprog){
     const v = enV; u.lang = v ? v.lang : "en-US"; if (v) u.voice = v;
     if (k === 0) u.onstart = () => { t0 = performance.now(); };
     u.onboundary = e => { if (typeof e.charIndex === "number") bChar = sg.s + e.charIndex; };
-    u.onend = () => { bChar = Math.max(bChar, sg.s + sg.t.length - 1); speakSeg(k + 1); };
-    u.onerror = () => { if (!failed){ failed = true; end(false); } };
+    /* một số trình duyệt (Chrome, Android, iOS) đôi khi không bao giờ báo "đọc xong": có đồng hồ canh, quá thời gian ước tính thì tự coi như đã đọc xong để không bị kẹt */
+    let adv = false, wd = null;
+    const next = () => { if (adv) return; adv = true; clearTimeout(wd); bChar = Math.max(bChar, sg.s + sg.t.length - 1); speakSeg(k + 1); };
+    u.onend = next;
+    u.onerror = () => { if (adv) return; clearTimeout(wd); if (!failed){ failed = true; end(false); } };
+    wd = setTimeout(() => { if (adv || my !== audioToken) return; try { speechSynthesis.cancel(); } catch(e){} next(); }, Math.round(sg.t.length / (9 * (u.rate || 1)) * 1000) + 4000);
     speechSynthesis.speak(u);
   };
   speakSeg(0); return true;
@@ -2670,12 +2674,12 @@ function listenpickItem(it, onChange){
       playAudio({text:kar.plain, src:it.audioSrc, rate:.9}, ok => {
         if (!cur) return;
         if (!ok){ finishRound(); prog.reset(); kar.clear(); skip.hidden = false; return; }
-        kar.done(); plays++; S.stats.plays++; S.sdone = S.sdone || {}; S.sdone[pyk] = plays; save(); info.textContent = "Đã nghe theo: "+plays+"/2 lần";
+        kar.done(); plays++; S.stats.plays++; save(); info.textContent = "Đã nghe theo: "+plays+"/2 lần";
         if (plays >= 2){ finishRound(); timer = setTimeout(startDict, 700); } else timer = setTimeout(round, 700);
       }, (f, ci) => { prog.set(f); kar.set(ci); });
     }
     btn.addEventListener("click", () => { if (cur){ stopAll(); finishRound(); prog.reset(); kar.clear(); return; }
-      cur = true; btn.textContent = "⏹ Dừng"; round(); });
+      cur = true; btn.textContent = "⏹ Dừng"; skip.hidden = false; round(); });
     host.replaceChildren(h("div",{class:"reading karaoke"}, kar.el), prog.el, h("div",{class:"row abtns"}, btn, info, skip));
   }
   const out = Object.assign(base, { quietRetry:false,
@@ -3234,7 +3238,7 @@ function listenStep(step, ctx){
     playAudio({text:kar.plain, src:step.audioSrc, rate}, ok => {
       if (cur !== pb) return;
       if (!ok){ cur = null; setIdle(); prog.reset(); kar.clear(); return; }
-      kar.done(); plays++; S.stats.plays++; save(); info.textContent = Math.min(plays, NEED)+" / "+NEED;
+      kar.done(); plays++; S.stats.plays++; S.sdone = S.sdone || {}; S.sdone[pyk] = plays; save(); info.textContent = Math.min(plays, NEED)+" / "+NEED;
       if (left > 1){ timer = setTimeout(() => { if (cur === pb) run(left - 1); }, 900); }
       else { cur = null; setIdle(); finishCheck(); } },
       (f, ci) => { prog.set(f); kar.set(ci); });
