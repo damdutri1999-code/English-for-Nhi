@@ -1520,8 +1520,8 @@ const DB = {
     if (!r.ok) throw new Error("Supabase " + r.status + " " + (await r.text()).slice(0, 200));
     return r.json();
   },
-  async set(id, data, at){
-    const r = await fetch(CONFIG.supabase.url + "/rest/v1/kv", { method:"POST", headers:DB.h({ "Content-Type":"application/json", Prefer:"resolution=merge-duplicates,return=minimal" }), body:JSON.stringify({ id, data, at }) });
+  async set(id, data, at, keep){
+    const r = await fetch(CONFIG.supabase.url + "/rest/v1/kv", { method:"POST", keepalive:!!keep, headers:DB.h({ "Content-Type":"application/json", Prefer:"resolution=merge-duplicates,return=minimal" }), body:JSON.stringify({ id, data, at }) });
     if (!r.ok) throw new Error("Supabase " + r.status + " " + (await r.text()).slice(0, 200));
   }
 };
@@ -1571,6 +1571,10 @@ function scheduleCloud(){
     catch(e){ console.error(e); setStatus("error"); }
   }, 1200);
 }
+/* tắt tab hay chuyển app: đẩy ngay lên cloud, không chờ 1,2 giây */
+function flushCloud(){ if (!Cloud.ready || !pushTimer) return; clearTimeout(pushTimer); pushTimer = null;
+  try { const body = JSON.stringify(S); DB.set(CONFIG.docId, JSON.parse(body), S.updatedAt || Date.now(), body.length < 60000).catch(() => {}); } catch(e){} }
+addEventListener("pagehide", flushCloud); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushCloud(); });
 function showLogin(auth, signIn){
   return new Promise(resolve => {
     const err = h("div", {class:"err"});
@@ -2902,20 +2906,23 @@ function exerciseSet(set, onDone, pos){
       const msg = main.doneMsg ? main.doneMsg : SELF_TYPES.has(main.type) ? "Bạn đã so với đáp án mẫu. Phần này không tính điểm." : quietScore ? "Đoán xong rồi, không tính điểm. Lát nữa mình sẽ gặp lại các từ này."
         : right === total ? "Tuyệt vời, đúng hết!" : right/total >= 0.6 ? "Khá lắm! Xem lại các câu sai nhé." : "Không sao, đọc phần giải thích rồi thử lại nhé.";
       const retry = h("button",{class:"btn soft",type:"button",style:"margin-left:auto",onClick:() => {
-        if (counted){ PG.total -= N; PG.done -= cnt; pgDraw(); } if (pk && S.sdone){ delete S.sdone[pk]; save(); } wrap.classList.remove("fin"); wrap.replaceChildren(...build()); }}, "Làm lại");
+        if (counted){ PG.total -= N; PG.done -= cnt; pgDraw(); } if (pk && S.sdone){ delete S.sdone[pk]; delete S.sdone[pk + "#p"]; save(); } wrap.classList.remove("fin"); wrap.replaceChildren(...build()); }}, "Làm lại");
       const exBtn = extra ? h("button",{class:"btn soft block",type:"button",style:"margin-top:10px",onClick:() => {
         exBtn.hidden = true; extraHost.replaceChildren(h("div",{class:"card tint flat small",style:"margin-top:12px"},"Làm thêm "+extra.items.length+" câu để chắc hơn (không bắt buộc)."),
           exerciseSet(Object.assign({}, extra, {title:"Làm thêm: "+(TYPES[set.type] ? TYPES[set.type].label : set.title), core:null, _np:true}))); }}, "➕ Làm thêm "+extra.items.length+" câu") : null;
       scoreBox.replaceChildren(okBar, h("div",{class:"score"}, mascot(right === total ? "cheer" : "happy"),
         h("div",null, quietScore || main.doneMsg ? "Xong rồi" : right+" / "+total+" câu đúng", h("div",{class:"small muted"}, msg)), retry), exBtn);
-      if (pk && counted){ S.sdone = S.sdone || {}; S.sdone[pk] = { right, n:N, at:Date.now() }; save(); }
+      if (pk && counted){ S.sdone = S.sdone || {}; S.sdone[pk] = { right, n:N, at:Date.now() }; delete S.sdone[pk + "#p"]; save(); }
       recordResult(main, res); onDone && onDone(right, total, res);
     };
     const tried = Array(N).fill(false), lastR = Array(N).fill(null);
+    const keep = (i, r) => { if (!pk || !counted) return; S.sdone = S.sdone || {};
+      const o = S.sdone[pk + "#p"] || (S.sdone[pk + "#p"] = { n:N, d:{} }); const cs = typeof r.correct === "string" ? r.correct : "";
+      o.d[i] = { ok:!!r.ok, self:!!r.self, correct:cs.slice(0, 240), why:String(r.why || "").slice(0, 300) }; save(); };
     const seq = main.type === "listenpick";   // làm tuần tự: xong câu này mới mở câu sau
     const unlockNext = i => { if (seq && built.items[i+1] && built.items[i+1].el) built.items[i+1].el.hidden = false; };
     const reveal = i => { if (done[i]) return; const it = built.items[i]; it.lock && it.lock(); done[i] = true; cnt++;
-      const r = Object.assign({}, lastR[i], { ok:false, retry:false }); res[i] = r;
+      const r = Object.assign({}, lastR[i], { ok:false, retry:false }); res[i] = r; keep(i, r);
       it.fbSlot.replaceChildren(h("div",{class:"fbtxt bad"}, ["Đáp án: ", h("b",null,r.correct)], r.why ? h("div",{class:"why"}, "💡 "+r.why) : null));
       if (cbs[i]) cbs[i].remove(); unlockNext(i); mark(); if (counted){ PG.done++; pgDraw(); } if (cnt === N) finishSet(); };
     const checkOne = i => {
@@ -2926,7 +2933,7 @@ function exerciseSet(set, onDone, pos){
       if (r.retry){ tried[i] = true; lastR[i] = r;
         const msg = /^(gap|cloze)$/.test(main.type) && main.mode !== "type" ? "Chưa đúng. Kéo từ khác vào để thay nhé." : MCQLIKE.includes(main.type) || main.type === "tap" ? "Chưa đúng, bạn chọn lại nhé." : /^(reorder|seqlisten)$/.test(main.type) ? "Chưa đúng, bạn xếp lại nhé." : main.type === "multi" ? "Chưa đúng, bạn đổi lại các đáp án đã chọn nhé." : main.type === "inline" ? "Chưa đúng, bạn đổi lại các ô sai nhé." : "Chưa đúng, bạn sửa lại rồi kiểm tra lại nhé.";
         if (!it.quietRetry) it.fbSlot.replaceChildren(h("div",{class:"fbtxt bad"}, msg + " ", it.lock ? h("button",{class:"linkbtn",type:"button",onClick:() => reveal(i)}, "Xem đáp án") : null)); return; }
-      done[i] = true; if (tried[i]) r.ok = false; res[i] = r; cnt++;
+      done[i] = true; if (tried[i]) r.ok = false; res[i] = r; cnt++; keep(i, r);
       const quiet = it.quietOk && r.ok;
       it.fbSlot.replaceChildren(quiet ? null : h("div",{class:"fbtxt "+(r.self && r.match === false ? "note" : r.ok ? "ok" : (!r.self && tried[i] && r.retry === false && it.retry) ? "ok late" : "bad")},
         r.self ? [r.match === true ? "Giống đáp án mẫu, giỏi lắm! " : r.match === false ? "Chưa giống đáp án mẫu, bạn so sánh nhé. " : "", "Đáp án mẫu: ", h("b",null,r.correct)] : r.ok ? "✅ Đúng rồi!" : tried[i] && r.retry === false && it.retry ? ["✅ Đúng rồi! ", h("span",{class:"latenote"},"Lần đầu chưa đúng nên câu này không được tính điểm.")] : ["Đáp án: ", h("b",null,r.correct)], r.why ? h("div",{class:"why"}, "💡 "+r.why) : null));
@@ -2944,6 +2951,14 @@ function exerciseSet(set, onDone, pos){
       it.el.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT"){ e.preventDefault(); checkOne(i); } });
     });
     if (seq) built.items.forEach((it, i) => { if (i > 0 && it.el) it.el.hidden = true; });
+    /* khôi phục các câu đã làm xong trước khi tải lại trang / tắt tab */
+    const pp = pk && counted && S.sdone && S.sdone[pk + "#p"];
+    if (pp && pp.n !== N){ delete S.sdone[pk + "#p"]; }
+    else if (pp) built.items.forEach((it, i) => { const q = pp.d && pp.d[i]; if (!q) return;
+      it.lock && it.lock(); done[i] = true; cnt++; res[i] = { ok:!!q.ok, self:!!q.self, correct:q.correct || "", why:q.why || "" };
+      if (it.fbSlot) it.fbSlot.replaceChildren(h("div",{class:"fbtxt "+(q.ok ? "ok" : "bad")}, q.ok ? "Đã làm: đúng rồi" : ["Đã làm trước đó. ", q.correct ? ["Đáp án: ", h("b",null,q.correct)] : "Chưa đúng."], !q.ok && q.why ? h("div",{class:"why"}, "💡 "+q.why) : null));
+      if (cbs[i]) cbs[i].remove(); if (counted){ PG.done++; } });
+    if (pp && cnt){ built.items.forEach((_, i) => { if (done[i]) unlockNext(i); }); mark(); pgDraw(); if (cnt === N) setTimeout(finishSet, 0); }
     const T = TYPES[main.type] || { icon:"", label:"", how:"" };
     const sep = pos && pos.total > 1 ? h("span",{class:"setpill"}, wrap.classList.contains("fin") ? "#i:check" : T.icon, " Phần "+pos.i+"/"+pos.total+": "+T.label) : null;
     return [h("div",{class:"taskbox"}, sep || h("span",{class:"tbadge"}, T.icon + " " + T.label), (() => { const ins = insText(set, T); return ins ? insEl(ins, "tins") : null; })(), cntEl), meterBox,
