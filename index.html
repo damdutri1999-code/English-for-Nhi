@@ -1790,12 +1790,15 @@ function compileWeek(j){
   const sessions = DAYK.map((k, i) => ({ id:"w"+n+"-"+k, day:DAYN[i], kind:j.sessions[k].kind || DEFAULT_KIND[i], title:j.sessions[k].title }));
   DAYK.forEach(k => {
     const s = j.sessions[k], id = "w"+n+"-"+k;
-    LESSONS[id] = { steps:s.steps.map((st, si) => {
+    LESSONS[id] = { steps:s.steps.flatMap((st, si) => {
       const d = STEP_DEF[st.type], step = Object.assign({ key:st.type + si, icon:d.icon, title:d.title, min:"" }, st);
       if (st.type === "sets") step.sets = (st.sets || []).map((x, xi) => prepSet(x, id+"."+step.key+"."+xi, false));
       if (st.type === "read" || st.type === "listen") step.sets = (st.sets || []).map((x, xi) => prepSet(x, id+"."+step.key+"."+xi, true));
       if (st.type === "read"){ step.vocab = st.vocab || {}; step.noAdd = vlist.length > 0; }
-      return step; }) };
+      const pp = NHIFAM && st.type === "read" ? prePairs(step, vlist) : [];
+      if (pp.length >= 3)
+        return [{ type:"dich", key:step.key + "-dich", dichOf:step.key, title:TX("Đọc - dịch","Read: match","閱讀配對"), min:"", icon:"swap", pairs:pp, sets:[] }, step];
+      return [step]; }) };
     const c = j.challenges && j.challenges[k];
     if (c) CH[id] = { title:c.title || "Challenge", stages:(c.stages || []).map((g, gi) => ({ title:g.title, sets:(g.sets || []).map((x, xi) => prepSet(x, id+".c"+gi+"."+xi, false)) })) };
     else delete CH[id];
@@ -3277,13 +3280,18 @@ function wordCard(host, anchor, word, vi){
 /* ĐỌC DỊCH TRƯỚC KHI ĐỌC (Nhi, Danny): ghép từ/cụm từ tiếng Anh (cột trái) với nghĩa L1 (cột phải: tiếng Việt cho Nhi, tiếng Trung phồn thể cho Danny).
    Nguồn: step.preMatch = [{en, vi}] nếu bài có; không thì lấy từ step.vocab (ưu tiên cụm từ, rồi từ dài). */
 const l1Of = t => { t = String(t || "").trim(); const i = t.indexOf(" || "); return DAN ? (i > 0 ? t.slice(i + 4).trim() : t) : (i > 0 ? t.slice(0, i).trim() : t); };
-function prePairs(step){
+function prePairs(step, vl){
   let raw = [];
   if (Array.isArray(step.preMatch) && step.preMatch.length) raw = step.preMatch.map(x => ({ en:String(x.en || "").trim(), m:l1Of(DAN ? (x.zh || x.vi) : x.vi) }));
   else if (step.vocab && typeof step.vocab === "object") raw = Object.keys(step.vocab).map(k => ({ en:k, m:l1Of(step.vocab[k]) }))
     .sort((a, b) => (b.en.split(/\s+/).length - a.en.split(/\s+/).length) || (b.en.length - a.en.length));
   const seen = new Set(), out = [];
   raw.forEach(x => { if (x.en && x.m && !seen.has(x.en.toLowerCase()) && out.length < 8){ seen.add(x.en.toLowerCase()); out.push(x); } });
+  /* bài đọc ít từ trong vocab: bổ sung từ trong vocabList của tuần có xuất hiện trong chính bài đọc */
+  if (out.length < 8 && Array.isArray(vl) && Array.isArray(step.text)){
+    const txt = step.text.join(" ");
+    vl.forEach(x => { const en = String(x.en || "").trim(), m = l1Of(x.vi); if (en && m && !seen.has(en.toLowerCase()) && out.length < 8 && vRegex(en).test(txt)){ seen.add(en.toLowerCase()); out.push({ en:en.toLowerCase(), m }); } });
+  }
   return out;
 }
 function matchCols(pairs, onDone, onSkip){
@@ -3299,20 +3307,19 @@ function matchCols(pairs, onDone, onSkip){
     if (!selL){ toast(TX("Chọn một từ tiếng Anh ở cột trái trước nhé","Pick an English word on the left first","請先選左邊的英文")); return; }
     const a = selL, same = a.dataset.id === b.dataset.id || items[+a.dataset.id].m === items[+b.dataset.id].m;
     if (same){ [a, b].forEach(x => { x.classList.remove("sel"); x.classList.add("ok"); x.disabled = true; }); selL = null; done++; cnt.textContent = done+" / "+items.length;
-      if (done === items.length) foot.append(h("div",{class:"fbtxt ok"}, TX("Ghép đúng hết rồi!","All matched!","全部配對正確！")), h("button",{class:"btn",type:"button",onClick:() => onDone(miss)}, TX("Bắt đầu đọc","Start reading","開始閱讀"))); }
+      if (done === items.length){ foot.append(h("div",{class:"fbtxt ok"}, TX("Ghép đúng hết rồi! Bấm Tiếp tục để đọc bài.","All matched! Press Continue to read the text.","全部配對正確！按「繼續」開始閱讀。"))); onDone(miss); } }
     else { miss++; lock = true; a.classList.add("bad"); b.classList.add("bad"); setTimeout(() => { a.classList.remove("bad", "sel"); b.classList.remove("bad"); selL = null; lock = false; }, 800); } }));
   return h("div",{class:"card"}, h("h3",{style:"margin:0 0 4px"}, TX("Đọc dịch trước: ghép từ với nghĩa","Before you read: match each word with its meaning","閱讀前：把字詞和意思配對")),
     h("p",{class:"small muted",style:"margin:0 0 10px"}, TX("Chạm một từ hoặc cụm từ tiếng Anh ở cột trái, rồi chạm nghĩa đúng ở cột phải. Đã ghép: ","Tap an English word or phrase on the left, then tap its meaning on the right. Matched: ","點左邊的英文字詞，再點右邊正確的意思。已配對："), cnt),
     h("div",{class:"pmx"}, h("div",{class:"pmc"}, h("div",{class:"pmh"}, "English"), L), h("div",{class:"pmc"}, h("div",{class:"pmh"}, TX("Nghĩa tiếng Việt","Meaning in Chinese","中文意思")), R)),
-    foot, h("div",{style:"text-align:center;margin-top:8px"}, h("button",{class:"linkbtn",type:"button",onClick:() => onSkip()}, TX("Bỏ qua, đọc luôn","Skip and read now","跳過，直接閱讀"))));
+    foot);
+}
+/* bước riêng "Đọc - dịch", đứng ngay trước bước Đọc (tự chèn khi biên dịch tuần, mọi buổi có bài đọc, chỉ Nhi và Danny) */
+function dichStep(step, ctx){
+  const pairs = step.pairs || [];
+  return pairs.length ? matchCols(pairs, () => ctx.done()) : h("div",{class:"card"}, h("p",{class:"muted"}, TX("Bài đọc này chưa có từ để ghép.","This text has no words to match yet.","這篇閱讀還沒有可配對的字詞。")), h("button",{class:"btn",type:"button",onClick:() => ctx.done()}, TX("Tiếp tục","Continue","繼續")));
 }
 function readStep(step, ctx){
-  const pairs = NHIFAM ? prePairs(step) : [], key = ctx.sessionId + "|" + step.key + "|pre";
-  if (pairs.length < 3 || (S.sdone && S.sdone[key])) return readStepMain(step, ctx);
-  const host = h("div"), go = () => { S.sdone = S.sdone || {}; S.sdone[key] = 1; save(); host.replaceChildren(readStepMain(step, ctx)); window.scrollTo(0,0); };
-  host.append(matchCols(pairs, go, go)); return host;
-}
-function readStepMain(step, ctx){
   const gloss = h("div",{class:"muted small",style:"margin:0 0 4px; font-style:italic; text-align:left"}, "Chạm vào bất kỳ từ nào để xem nghĩa, phiên âm, cách đọc và ví dụ.");
   const mkBox = () => { let picked = null;
     const hasVi = Array.isArray(step.textVi) && step.textVi.length === step.text.length && step.textVi.every(x => typeof x === "string" && x.trim());
@@ -3629,6 +3636,8 @@ function stickersEl(){
    MÀN HÌNH
    ===================================================================== */
 let activeLesson = null;
+/* buổi đã làm bước Đọc từ trước khi có bước Đọc - dịch thì coi như đã xong bước mới */
+function dichBackfill(lesson, sess){ if (!lesson || !sess || !sess.steps) return; (lesson.steps || []).forEach(st => { if (st.type === "dich" && sess.steps[st.dichOf] && !sess.steps[st.key]) sess.steps[st.key] = true; }); }
 function lessonView(id, idx){
   const meta = findSession(id), lesson = LESSONS[id];
   if (!meta || !lesson){
@@ -3639,7 +3648,7 @@ function lessonView(id, idx){
     return h("div",null, h("a",{class:"btn soft",href:"#/home"},"← Trang chủ"),
       h("div",{class:"card mcard",style:"margin-top:16px;text-align:center"}, mascot("happy"), h("h2",null,"Chưa có bài học"), h("p",{class:"muted"},"Thầy chưa tải bài cho tuần này. Khi có bài, buổi học sẽ hiện ở đây.")));
   }
-  const sess = ensureSession(id); activeLesson = id;
+  const sess = ensureSession(id); activeLesson = id; dichBackfill(lesson, sess);
   const steps = lesson.steps; idx = Math.max(0, Math.min(steps.length-1, isNaN(idx) ? 0 : idx));
   const step = steps[idx], last = idx === steps.length-1;
   const ck = id + "/" + idx, cachable = step.mode !== "speak" && !["bookread","report"].includes(step.type), hit = cachable ? STEPCACHE[ck] : null;
@@ -3649,7 +3658,7 @@ function lessonView(id, idx){
   const skip = h("div",{style:"text-align:center"});
   function refresh(){
     nav.replaceChildren(...steps.map((s,i) => h("button",{class:"stepbtn"+(i===idx?" on":"")+(sess.steps[s.key]?" done":""),type:"button",onClick:() => go(i)},
-      h("span",null,sess.steps[s.key] ? "#i:check" : ("#i:" + (s.mode === "speak" ? "mic" : (STEP_ICON[s.key] || "pencil")))), s.title, h("small",null,s.min))));
+      h("span",null,sess.steps[s.key] ? "#i:check" : ("#i:" + (s.mode === "speak" ? "mic" : (STEP_ICON[s.key] || (s.type === "dich" ? "swap" : "pencil"))))), s.title, h("small",null,s.min))));
     const ok = !!sess.steps[step.key];
     setTimeout(() => { const on = nav.querySelector(".stepbtn.on"); if (on && on.scrollIntoView) on.scrollIntoView({inline:"center", block:"nearest"}); }, 0);
     pgDraw();
@@ -3659,7 +3668,7 @@ function lessonView(id, idx){
   Object.assign(PG, { on:true, base:steps.filter((s, i) => i !== idx && sess.steps[s.key]).length / steps.length, span:1 / steps.length, label:"Bước " + (idx+1) + "/" + steps.length, stepDone:() => !!sess.steps[step.key] });
   const ctx = { sessionId:id, done(){ if (!sess.steps[step.key]){ sess.steps[step.key] = true; save(); } refresh(); } };
   next.addEventListener("click", () => { if (last){ finish(id); } else go(idx+1); });
-  const body = { sets:setsStep, read:readStep, listen:listenStep, notice:noticeStep, output:outputStep, report:reportStep, bookread:bookreadStep }[step.type](step, ctx);
+  const body = { sets:setsStep, read:readStep, listen:listenStep, notice:noticeStep, output:outputStep, report:reportStep, bookread:bookreadStep, dich:dichStep }[step.type](step, ctx);
   refresh();
   const root = h("div",null,
     h("div",{class:"lstick"}, h("div",{class:"lhead"}, h("a",{class:"back",href:WKH(),"aria-label":"Quay lại"},"←"), h("div",{class:"grow"}, h("h1",null,meta.title), h("div",{class:"small muted"}, meta.day+", "+KIND[meta.kind])),
@@ -3715,7 +3724,7 @@ function petals(){
 }
 function doneView(id){
   const meta = findSession(id), s = S.sessions[id]; if (!meta || !s) return homeView();
-  const steps = (LESSONS[id] || {steps:[]}).steps, n = steps.filter(x => s.steps[x.key]).length;
+  const steps = (LESSONS[id] || {steps:[]}).steps; dichBackfill(LESSONS[id], s); const n = steps.filter(x => s.steps[x.key]).length;
   const fresh = (S.lastUnlocked || []).slice(); if (fresh.length){ S.lastUnlocked = []; save(); }
   setTimeout(DAN ? binRain : SCH ? petals : pinkWaves, 200);
   return h("div",{class:"celebrate"}, SCH ? null : mascot("cheer"), h("h1",null,SCH ? "Hoàn thành buổi học" : "Xong buổi học rồi, giỏi quá!"),
