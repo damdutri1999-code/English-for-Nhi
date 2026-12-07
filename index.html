@@ -62,6 +62,27 @@ a{color:var(--p600)}
   padding:6px 4px; border-radius:16px; display:flex; flex-direction:column; align-items:center; gap:1px}
 .tabs a span{font-size:1.35rem; line-height:1.2}
 .tabs a.on{background:var(--p200); color:var(--p700)}
+.nbfab{position:fixed; right:14px; bottom:calc(84px + env(safe-area-inset-bottom)); z-index:36; display:flex; align-items:center; gap:7px; border:0; border-radius:99px; padding:9px 16px 9px 10px; background:var(--p700); color:#fff; font:inherit; font-weight:800; font-size:.9rem; box-shadow:0 4px 14px rgba(0,0,0,.3); cursor:pointer}
+.nbfab-i{display:inline-grid; place-items:center; width:26px; height:26px; border-radius:50%; background:#fff; color:var(--p700); font-size:1.3rem; line-height:1; font-weight:900}
+.nbfab:hover{filter:brightness(1.12)}
+body.cover .nbfab{display:none}
+.nbpanel{position:fixed; left:0; right:0; bottom:0; z-index:50; max-width:540px; margin:0 auto; max-height:84vh; overflow:auto; background:var(--paper); color:var(--ink); border:2px solid var(--line); border-bottom:0; border-radius:22px 22px 0 0; padding:14px 14px calc(14px + env(safe-area-inset-bottom)); box-shadow:0 -8px 30px rgba(0,0,0,.28)}
+@media (min-width:900px){ .nbpanel{left:auto; right:18px; bottom:18px; width:440px; max-width:440px; border-radius:20px; border-bottom:2px solid var(--line)} }
+.nbhead{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:1.05rem}
+.nbl summary{cursor:pointer; font-weight:800; padding:8px 0}
+.nblist{max-height:34vh; overflow:auto; border:1px solid var(--line); border-radius:12px; padding:4px 8px}
+.nbstar{border:0; background:none; cursor:pointer; font-size:1.3rem; line-height:1; padding:0 6px 0 0; color:var(--ink2); vertical-align:middle}
+.nbstar.on{color:#c98a00}
+.pmx{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px}
+.pmc{display:flex; flex-direction:column; gap:8px; min-width:0}
+.pmh{font-size:.78rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--ink2)}
+.pmb{font:inherit; font-weight:700; text-align:left; padding:11px 12px; min-height:48px; border-radius:14px; border:2px solid var(--line); background:var(--paper); color:var(--ink); cursor:pointer; overflow-wrap:anywhere}
+.pmb.sel{border-color:var(--p600); background:var(--p100); box-shadow:inset 0 0 0 1px var(--p600)}
+.pmb.ok{border-color:#2e7d4f; background:#e3f3e9; color:#1d5434; cursor:default}
+.pmb.ok::before{content:"✓ "; font-weight:900}
+.pmb.bad{border-color:#b3261e; background:#fbe3e0; color:#7a1a14; animation:pmsh .4s}
+@keyframes pmsh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.nbpick{width:22px; height:22px; flex:none; margin-right:6px; accent-color:var(--p600)}
 body.immersive .tabs{display:none}
 body.immersive .wrap{padding-bottom:140px}
 
@@ -3031,6 +3052,18 @@ function dictGet(word){
    Tra bằng nguồn miễn phí: từ điển (IPA, đọc, định nghĩa, ví dụ), Datamuse (từ hay đi cùng), MyMemory (gợi ý nghĩa tiếng Việt)
    ===================================================================== */
 const MY_NAME = () => LRN.id === "dan" ? "Danny" : "Nhi";
+/* chữ giao diện: Nhi đọc tiếng Việt; Danny đọc tiếng Anh, rê chuột hiện tiếng Trung phồn thể (quy ước "English || 繁體中文") */
+const TX = (vi, en, zh) => DAN ? en + " || " + zh : vi;
+/* các ví dụ của mọi nghĩa của một từ (đa nghĩa, đa ngữ cảnh) */
+function vExEls(v){
+  const a = []; if (v.ex) a.push(v.ex + (v.exVi ? "  (" + v.exVi + ")" : ""));
+  (v.alt || []).forEach(x => { if (x && x.ex) a.push(x.ex + "  (" + x.m + ")"); });
+  return a.map(t => h("div",{class:"small",style:"font-style:italic"}, t));
+}
+function vCtxs(v, w){
+  const rx = vRegex(w), o = []; if (v.ex && rx.test(v.ex)) o.push({ ex:v.ex, m:v.m });
+  (v.alt || []).forEach(x => { if (x && x.ex && rx.test(x.ex)) o.push({ ex:x.ex, m:x.m }); }); return o;
+}
 const mkey = w => String(w || "").toLowerCase().trim().replace(/[^a-z' -]/g, "").replace(/\s+/g, " ");
 const COLL_STOP = new Set("a an the of to in on at for with by from and or but if as is are was were be been am it its this that these those i you he she we they my your his her our their me him them us not no so do does did have has had will would can could may might must shall should than then there here very too also just about into over under up down out off more most much many some any all each every one two".split(" "));
 const mineSay = (w, src) => { let fell = false; playAudio({ text:w, src:src || undefined, rate:.85 }, ok => { if (!ok && src && !fell){ fell = true; playAudio({ text:w, rate:.85 }); } }); };
@@ -3055,7 +3088,7 @@ async function collFetch(w){
   return pre.filter(ok).slice(0, 3).map(x => x.word + " " + w).concat(post.filter(ok).slice(0, 3).map(x => w + " " + x.word));
 }
 async function vnSuggest(w){
-  const d = await getJSON("https://api.mymemory.translated.net/get?q=" + encodeURIComponent(w) + "&langpair=" + encodeURIComponent("en|vi"), 7000);
+  const d = await getJSON("https://api.mymemory.translated.net/get?q=" + encodeURIComponent(w) + "&langpair=" + encodeURIComponent(DAN ? "en|zh-TW" : "en|vi"), 7000);
   if (!d || d._nf || (d.responseStatus && +d.responseStatus !== 200)) return [];
   const out = [], add = t => { t = String(t || "").trim().toLowerCase(); if (t && t !== w && t.length < 40 && !/mymemory|[<>]|http/.test(t) && !out.includes(t)) out.push(t); };
   add(d.responseData && d.responseData.translatedText); (d.matches || []).slice(0, 8).forEach(m => add(m.translation));
@@ -3096,13 +3129,14 @@ function mineAddEl(onSaved, prefill){
   }
   function draw(){
     const cur = mineCurated(key), mine = NB.mine[key], lesson = S.vocab[key];
-    const mean = h("input",{class:"txt",type:"text",placeholder:mine || lesson ? "Nghĩa khác của từ này" : "Nghĩa tiếng Việt",autocomplete:"off",spellcheck:"false",value:mine || lesson ? "" : (cur ? cur.vi : ""),onInput:() => { save1.disabled = !mean.value.trim(); }});
+    const mean = h("input",{class:"txt",type:"text",placeholder:mine || lesson ? TX("Nghĩa khác của từ này","Another meaning of this word","這個字的另一個意思") : TX("Nghĩa tiếng Việt","Meaning in Chinese","中文意思"),autocomplete:"off",spellcheck:"false",value:mine || lesson ? "" : (cur ? cur.vi : (info.sug[0] || "")),onInput:() => { save1.disabled = !mean.value.trim(); }});
     const myEx = h("input",{class:"txt",type:"text",placeholder:"Hoặc tự viết một câu ví dụ (không bắt buộc)",autocomplete:"off",autocapitalize:"none",spellcheck:"false"});
     const save1 = h("button",{class:"btn block",type:"button",disabled:!mean.value.trim(),style:"margin-top:12px",onClick:() => {
-      const m = mean.value.trim(); if (!m){ toast("Gõ nghĩa tiếng Việt trước nhé"); return; }
+      const m = mean.value.trim(); if (!m){ toast(TX("Gõ nghĩa tiếng Việt trước nhé","Type the meaning first","請先輸入意思")); return; }
       if (mine){ if (mineAddSense(key, m, myEx.value.trim() || chosenEx)){ toast("Đã thêm nghĩa mới cho “"+key+"”"); onSaved && onSaved(); } else toast("Nghĩa này đã có rồi"); return; }
       mineSave(key, { m, ipa:info.ipa, aud:info.aud, pos:info.pos, def:info.defs[0] ? info.defs[0].def : "", coll:info.coll, ex:(myEx.value.trim() || chosenEx || ""), myEx:myEx.value.trim() });
-      toast("Đã thêm “"+key+"” vào Từ của "+MY_NAME()); onSaved && onSaved(); } }, mine ? "Thêm nghĩa này" : "Lưu vào Từ của "+MY_NAME());
+      toast("Đã thêm “"+key+"” vào Từ của "+MY_NAME()); onSaved && onSaved(); } }, mine ? TX("Thêm nghĩa này","Add this meaning","加入這個意思") : TX("Lưu vào Từ của "+MY_NAME(),"Save to "+MY_NAME()+"'s words","存到 "+MY_NAME()+" 的單字"));
+    mean.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); if (!save1.disabled) save1.click(); } });
     const exList = info.exs.map(x => { const b = h("button",{class:"opt",type:"button",style:"text-align:left",onClick:() => { chosenEx = chosenEx === x ? "" : x; exList.forEach(y => y.classList.toggle("sel", y.dataset.t === chosenEx)); }}, x); b.dataset.t = x; return b; });
     res.replaceChildren(
       h("div",{class:"row",style:"gap:8px;align-items:center;margin:8px 0"}, h("button",{class:"say",type:"button","aria-label":"Nghe",onClick:() => mineSay(key, info.aud)},"🔊"),
@@ -3110,8 +3144,8 @@ function mineAddEl(onSaved, prefill){
       info.dictOk ? null : note("Chưa tra được từ điển (không có mạng hoặc từ điển chưa có từ này). Bạn vẫn có thể tự nhập nghĩa và lưu từ."),
       cur ? note("📘 Từ này có trong giáo án: "+cur.vi) : null,
       mine || lesson ? note("Từ này đã có nghĩa: "+(mine ? vMeans(mine) : lesson.m)+". Thêm một nghĩa khác, khi ôn web sẽ hỏi cả hai nghĩa.", "ok") : null,
-      h("div",{style:"margin:8px 0 4px;font-weight:800"},mine || lesson ? "Nghĩa khác (bạn tự gõ)" : "Nghĩa tiếng Việt (bạn tự tra rồi gõ vào)"), mean,
-      info.sug.length ? h("div",{style:"margin-top:6px"}, h("div",{class:"small muted"},"Web gợi ý (máy dịch, có thể chưa đúng, bấm để dùng):"),
+      h("div",{style:"margin:8px 0 4px;font-weight:800"},mine || lesson ? TX("Nghĩa khác (bạn tự gõ)","Another meaning (type it yourself)","另一個意思（自己輸入）") : TX("Nghĩa tiếng Việt (gợi ý sẵn, bạn sửa lại cho đúng)","Meaning in Chinese (suggested, edit it if needed)","中文意思（已建議，可自行修改）")), mean,
+      info.sug.length ? h("div",{style:"margin-top:6px"}, h("div",{class:"small muted"},TX("Web gợi ý (máy dịch, có thể chưa đúng, bấm để dùng):","Suggestions (machine translation, may be wrong, tap to use):","建議（機器翻譯，可能不準，點選即可使用）:")),
         h("div",{class:"chips"}, info.sug.map(t => h("button",{class:"pill",type:"button",onClick:() => { mean.value = t; save1.disabled = false; }}, t)))) : null,
       info.defs.length ? h("details",{style:"margin-top:10px"}, h("summary",{class:"small muted"},"Định nghĩa tiếng Anh (có thể khó hơn trình độ của bạn)"), info.defs.map(d => h("div",{class:"small",style:"margin-top:4px"}, h("i",null,d.pos+" "), d.def))) : null,
       info.coll.length ? h("div",{style:"margin-top:10px"}, h("div",{class:"small muted"},"Hay đi cùng nhau:"), h("div",{class:"chips"}, info.coll.map(t => h("span",{class:"pill"},t)))) : null,
@@ -3125,13 +3159,13 @@ function mineAddEl(onSaved, prefill){
   return el;
 }
 /* một dòng từ trong sổ riêng; teacher=true thì có thêm nút Thầy duyệt và sửa từ hay đi cùng */
-function mineRowEl(w, rerender, teacher){
+function mineRowEl(w, rerender, teacher, sel){
   const v = NB.mine[w];
   const det = h("div",{class:"small",style:"display:none;margin-top:6px"});
   const fill = () => {
-    const mIn = h("input",{class:"txt",type:"text",value:v.m || "",placeholder:"Nghĩa tiếng Việt"});
+    const mIn = h("input",{class:"txt",type:"text",value:v.m || "",placeholder:TX("Nghĩa tiếng Việt","Meaning in Chinese","中文意思")});
     const eIn = h("input",{class:"txt",type:"text",value:v.ex || "",placeholder:"Câu ví dụ",autocapitalize:"none",spellcheck:"false",style:"margin-top:6px"});
-    const aIn = h("input",{class:"txt",type:"text",value:(v.alt || []).map(a => a.m).join("; "),placeholder:"Nghĩa khác, ngăn cách bằng dấu ;",style:"margin-top:6px"});
+    const aIn = h("input",{class:"txt",type:"text",value:(v.alt || []).map(a => a.m).join("; "),placeholder:TX("Nghĩa khác, ngăn cách bằng dấu ;","Other meanings, separated by ;","其他意思，用 ; 分隔"),style:"margin-top:6px"});
     const cIn = teacher ? h("input",{class:"txt",type:"text",value:(v.coll || []).join(", "),placeholder:"Từ hay đi cùng, ngăn cách bằng dấu phẩy",style:"margin-top:6px"}) : null;
     det.replaceChildren([v.pos, v.ipa].filter(Boolean).join("  ·  ") ? h("div",{class:"muted"},[v.pos, v.ipa].filter(Boolean).join("  ·  ")) : null,
       v.def ? h("div",null, h("i",null,"EN: "), v.def) : null,
@@ -3143,13 +3177,64 @@ function mineRowEl(w, rerender, teacher){
         (!v.ipa || !(v.coll || []).length) ? h("button",{class:"btn soft sm",type:"button",onClick:async () => { toast("Đang tra thêm…"); await mineEnrich(w); rerender(); }}, "Tra thêm") : null,
         h("button",{class:"btn soft sm",type:"button",onClick:() => { if (confirm("Xóa từ “"+w+"” khỏi Từ của "+MY_NAME()+"?")){ delete NB.mine[w]; nbSave(); rerender(); } }}, "Xóa")));
   };
-  const row = h("div",{class:"vrow",style:"cursor:pointer"}, h("button",{class:"say",type:"button","aria-label":"Nghe "+w,onClick:e => { e.stopPropagation(); mineSay(w, v.aud); }},"🔊"),
-    h("div",{class:"grow"}, h("b",null,w), v.ok ? h("span",{class:"pill ok",style:"margin-left:6px"},"✔ Thầy đã duyệt") : null, h("div",{class:"small muted"}, vMeans(v) || "(chưa có nghĩa)"), det),
+  const pickCb = sel ? h("input",{type:"checkbox",class:"nbpick",checked:sel.set.has(w),"aria-label":TX("Chọn từ "+w,"Select "+w,"選取 "+w),onChange:e => { if (e.target.checked) sel.set.add(w); else sel.set.delete(w); sel.on && sel.on(); }}) : null;
+  const row = h("div",{class:"vrow",style:"cursor:pointer"}, pickCb, h("button",{class:"say",type:"button","aria-label":"Nghe "+w,onClick:e => { e.stopPropagation(); mineSay(w, v.aud); }},"🔊"),
+    h("div",{class:"grow"}, h("b",null,w), v.star ? h("span",{class:"pill",style:"margin-left:6px",title:TX("Từ gắn sao từ bài học","Starred from a lesson","從課程加星號的字")},"★") : null, v.ok ? h("span",{class:"pill ok",style:"margin-left:6px"},"✔ Thầy đã duyệt") : null, h("div",{class:"small muted"}, vMeans(v) || "(chưa có nghĩa)"), det),
     h("span",{class:"boxdots",title:"Mức nhớ"}, [0,1,2,3,4].map(i => h("i",{class:i<=v.box&&v.box>0?"f":""}))));
   row.addEventListener("click", e => { if (e.target.closest("input,button,details")) return; if (det.style.display === "none"){ fill(); det.style.display = "block"; } else det.style.display = "none"; });
   return row;
 }
 
+/* THẢ SAO: đưa từ trong danh sách học theo ngày/tuần vào Từ của Nhi/Danny (NB.mine, star:true) để ôn cùng từ tự ghi */
+function starAdd(w, v){
+  const s0 = (S.vstats || {})[w] || {};
+  mineSave(w, { m:String(v.m || v.vi || ""), pos:v.pos, ipa:v.ipa, ex:v.ex, exVi:v.exVi, coll:[], star:true });
+  const e = NB.mine[w]; if (e && s0.box){ e.box = s0.box; nbSave(); } mineEnrich(w);
+}
+function starBtn(w, v){
+  const b = h("button",{class:"nbstar",type:"button"});
+  const draw = () => { const on = !!NB.mine[w], t = on ? TX("Bỏ khỏi sổ tay","Remove from my notebook","從筆記本移除") : TX("Thả sao để thêm vào sổ tay","Star to add to my notebook","加星號，存入筆記本");
+    b.textContent = on ? "★" : "☆"; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); b.setAttribute("aria-label", t); b.setAttribute("title", t); };
+  b.addEventListener("click", e => { e.stopPropagation(); const cur = NB.mine[w];
+    if (cur){ if (cur.star && !(cur.alt || []).length){ delete NB.mine[w]; nbSave(); toast(TX("Đã bỏ “"+w+"” khỏi sổ tay","Removed “"+w+"” from your notebook","已從筆記本移除 “"+w+"”")); }
+      else toast(TX("“"+w+"” là từ bạn tự ghi. Muốn xóa thì vào Từ của "+MY_NAME()+".","“"+w+"” is one of your own words. To delete it, open "+MY_NAME()+"'s words.","“"+w+"” 是你自己記的字，要刪除請到 "+MY_NAME()+" 的單字。")); }
+    else { if (!String(v.m || v.vi || "").trim()){ toast(TX("Từ này chưa có nghĩa để lưu","This word has no meaning to save yet","這個字還沒有可存的意思")); return; }
+      starAdd(w, v); toast(TX("Đã thêm “"+w+"” vào sổ tay","Added “"+w+"” to your notebook","已把 “"+w+"” 加入筆記本")); }
+    draw(); });
+  draw(); return b;
+}
+/* NÚT NỔI GHI TỪ (Nhi, Danny): có ở mọi trang, ghi từ vào sổ tay, xem lại danh sách từ đã ghi kèm nghĩa */
+let fabEl = null, fabPanel = null;
+function fabClose(){ if (fabPanel){ fabPanel.remove(); fabPanel = null; } if (fabEl) fabEl.setAttribute("aria-expanded","false"); }
+function fabDraw(){
+  if (!fabPanel) return;
+  const listHost = h("div");
+  const drawList = () => {
+    const M = NB.mine, words = Object.keys(M).filter(w => M[w].m).sort((a, b) => (M[b].at || "") < (M[a].at || "") ? -1 : (M[b].at || "") > (M[a].at || "") ? 1 : 0);
+    listHost.replaceChildren(h("details",{class:"nbl",open:true}, h("summary",null, TX("Từ đã ghi","Words I saved","已記的單字")+" ("+words.length+")"),
+      words.length ? h("div",{class:"nblist"}, words.map(w => mineRowEl(w, drawList, false))) : h("p",{class:"small muted"}, TX("Chưa có từ nào. Gõ một từ ở trên rồi bấm Tra từ.","No words yet. Type a word above, then press Look up.","還沒有單字。在上面輸入一個字，再按查詢。"))));
+  };
+  drawList();
+  fabPanel.replaceChildren(
+    h("div",{class:"nbhead"}, h("b",null,TX("Ghi từ mới vào sổ tay","Add a word to my notebook","把新單字記到筆記本")), h("button",{class:"say",type:"button","aria-label":TX("Đóng","Close","關閉"),onClick:fabClose},"✕")),
+    mineAddEl(() => { fabDraw(); }), listHost,
+    h("a",{class:"btn soft block",href:"#/vocab/mine",style:"margin-top:10px;text-align:center;text-decoration:none",onClick:() => fabClose()}, TX("Mở sổ tay từ vựng (ôn tập)","Open my vocabulary notebook (review)","開啟單字筆記本（複習）")));
+}
+function fabToggle(){
+  if (fabPanel){ fabClose(); return; }
+  fabPanel = h("div",{class:"nbpanel",role:"dialog","aria-label":TX("Ghi từ mới","Add a new word","記新單字")}); document.body.append(fabPanel);
+  fabEl.setAttribute("aria-expanded","true"); fabDraw();
+  setTimeout(() => { const i = fabPanel && fabPanel.querySelector("input.txt"); if (i) i.focus(); }, 80);
+}
+function fabInit(){
+  if (!NHIFAM || COVER || fabEl) return;
+  fabEl = h("button",{class:"nbfab",type:"button","aria-haspopup":"dialog","aria-expanded":"false","aria-label":TX("Ghi từ mới vào sổ tay","Add a word to my notebook","把新單字記到筆記本"),onClick:fabToggle},
+    h("span",{class:"nbfab-i","aria-hidden":"true"},"+"), h("span",null,TX("Ghi từ","Add word","記單字")));
+  document.body.append(fabEl);
+  const sync = () => { fabClose(); fabEl.style.display = location.hash.indexOf("#/admin") === 0 ? "none" : ""; };
+  window.addEventListener("hashchange", sync); sync();
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && fabPanel) fabClose(); });
+}
 function wordCard(host, anchor, word, vi){
   host.querySelectorAll(".wcard").forEach(x => x.remove());
   const card = h("div",{class:"wcard",role:"dialog","aria-label":"Tra từ "+word});
@@ -3189,7 +3274,45 @@ function wordCard(host, anchor, word, vi){
   });
   setTimeout(() => card.scrollIntoView({ block:"nearest", behavior:"smooth" }), 30);
 }
+/* ĐỌC DỊCH TRƯỚC KHI ĐỌC (Nhi, Danny): ghép từ/cụm từ tiếng Anh (cột trái) với nghĩa L1 (cột phải: tiếng Việt cho Nhi, tiếng Trung phồn thể cho Danny).
+   Nguồn: step.preMatch = [{en, vi}] nếu bài có; không thì lấy từ step.vocab (ưu tiên cụm từ, rồi từ dài). */
+const l1Of = t => { t = String(t || "").trim(); const i = t.indexOf(" || "); return DAN ? (i > 0 ? t.slice(i + 4).trim() : t) : (i > 0 ? t.slice(0, i).trim() : t); };
+function prePairs(step){
+  let raw = [];
+  if (Array.isArray(step.preMatch) && step.preMatch.length) raw = step.preMatch.map(x => ({ en:String(x.en || "").trim(), m:l1Of(DAN ? (x.zh || x.vi) : x.vi) }));
+  else if (step.vocab && typeof step.vocab === "object") raw = Object.keys(step.vocab).map(k => ({ en:k, m:l1Of(step.vocab[k]) }))
+    .sort((a, b) => (b.en.split(/\s+/).length - a.en.split(/\s+/).length) || (b.en.length - a.en.length));
+  const seen = new Set(), out = [];
+  raw.forEach(x => { if (x.en && x.m && !seen.has(x.en.toLowerCase()) && out.length < 8){ seen.add(x.en.toLowerCase()); out.push(x); } });
+  return out;
+}
+function matchCols(pairs, onDone, onSkip){
+  const items = pairs.map((p, i) => ({ id:i, en:p.en, m:p.m }));
+  let selL = null, done = 0, miss = 0, lock = false;
+  const cnt = h("b",null,"0 / "+items.length), foot = h("div",{style:"text-align:center;margin-top:12px"});
+  const mkBtn = (it, side) => { const b = h("button",{class:"pmb "+side,type:"button","data-id":it.id}, side === "l" ? it.en : it.m); b.dataset.side = side; return b; };
+  const L = items.map(it => mkBtn(it, "l")), R = shuffle(items).map(it => mkBtn(it, "r"));
+  const clearSel = () => { if (selL){ selL.classList.remove("sel"); selL = null; } };
+  L.forEach(b => b.addEventListener("click", () => { if (lock || b.classList.contains("ok")) return; playAudio({ text:items[+b.dataset.id].en, rate:.85 });
+    if (selL === b){ clearSel(); return; } clearSel(); selL = b; b.classList.add("sel"); }));
+  R.forEach(b => b.addEventListener("click", () => { if (lock || b.classList.contains("ok")) return;
+    if (!selL){ toast(TX("Chọn một từ tiếng Anh ở cột trái trước nhé","Pick an English word on the left first","請先選左邊的英文")); return; }
+    const a = selL, same = a.dataset.id === b.dataset.id || items[+a.dataset.id].m === items[+b.dataset.id].m;
+    if (same){ [a, b].forEach(x => { x.classList.remove("sel"); x.classList.add("ok"); x.disabled = true; }); selL = null; done++; cnt.textContent = done+" / "+items.length;
+      if (done === items.length) foot.append(h("div",{class:"fbtxt ok"}, TX("Ghép đúng hết rồi!","All matched!","全部配對正確！")), h("button",{class:"btn",type:"button",onClick:() => onDone(miss)}, TX("Bắt đầu đọc","Start reading","開始閱讀"))); }
+    else { miss++; lock = true; a.classList.add("bad"); b.classList.add("bad"); setTimeout(() => { a.classList.remove("bad", "sel"); b.classList.remove("bad"); selL = null; lock = false; }, 800); } }));
+  return h("div",{class:"card"}, h("h3",{style:"margin:0 0 4px"}, TX("Đọc dịch trước: ghép từ với nghĩa","Before you read: match each word with its meaning","閱讀前：把字詞和意思配對")),
+    h("p",{class:"small muted",style:"margin:0 0 10px"}, TX("Chạm một từ hoặc cụm từ tiếng Anh ở cột trái, rồi chạm nghĩa đúng ở cột phải. Đã ghép: ","Tap an English word or phrase on the left, then tap its meaning on the right. Matched: ","點左邊的英文字詞，再點右邊正確的意思。已配對："), cnt),
+    h("div",{class:"pmx"}, h("div",{class:"pmc"}, h("div",{class:"pmh"}, "English"), L), h("div",{class:"pmc"}, h("div",{class:"pmh"}, TX("Nghĩa tiếng Việt","Meaning in Chinese","中文意思")), R)),
+    foot, h("div",{style:"text-align:center;margin-top:8px"}, h("button",{class:"linkbtn",type:"button",onClick:() => onSkip()}, TX("Bỏ qua, đọc luôn","Skip and read now","跳過，直接閱讀"))));
+}
 function readStep(step, ctx){
+  const pairs = NHIFAM ? prePairs(step) : [], key = ctx.sessionId + "|" + step.key + "|pre";
+  if (pairs.length < 3 || (S.sdone && S.sdone[key])) return readStepMain(step, ctx);
+  const host = h("div"), go = () => { S.sdone = S.sdone || {}; S.sdone[key] = 1; save(); host.replaceChildren(readStepMain(step, ctx)); window.scrollTo(0,0); };
+  host.append(matchCols(pairs, go, go)); return host;
+}
+function readStepMain(step, ctx){
   const gloss = h("div",{class:"muted small",style:"margin:0 0 4px; font-style:italic; text-align:left"}, "Chạm vào bất kỳ từ nào để xem nghĩa, phiên âm, cách đọc và ví dụ.");
   const mkBox = () => { let picked = null;
     const hasVi = Array.isArray(step.textVi) && step.textVi.length === step.text.length && step.textVi.every(x => typeof x === "string" && x.trim());
@@ -3683,7 +3806,7 @@ function vlistCard(W){
   const row = x => { const k = x.en.toLowerCase(), v = S.vocab[k];
     return h("div",{class:"vrow"}, h("button",{class:"say",type:"button","aria-label":"Nghe "+x.en,onClick:() => playAudio({text:x.en,rate:.8})},"🔊"),
       h("div",{class:"grow"}, h("b",null,x.en), x.pos ? h("span",{class:"small muted"},"  "+x.pos) : null, x.ipa ? h("span",{class:"small muted"},"  "+x.ipa) : null, h("div",{class:"small muted"}, x.vi), x.ex ? h("div",{class:"small",style:"font-style:italic"}, x.ex) : null),
-      v ? h("span",{class:"boxdots",title:"Mức nhớ"}, [0,1,2,3,4].map(i => h("i",{class:i<=v.box&&v.box>0?"f":""}))) : h("span",{class:"pill lock"},"Mở "+dn(x.day))); };
+      v ? h("span",{class:"boxdots",title:"Mức nhớ"}, [0,1,2,3,4].map(i => h("i",{class:i<=v.box&&v.box>0?"f":""}))) : h("span",{class:"pill lock"},"Mở "+dn(x.day)), NHIFAM ? starBtn(x.en.toLowerCase(), { m:x.vi, pos:x.pos, ipa:x.ipa, ex:x.ex, exVi:x.exVi }) : null); };
   return h("details",{class:"card flat plan-w",style:"margin-bottom:16px"}, h("summary",{class:"plan-sum"}, h("span",{class:"pill"},"📖"),
     h("div",{class:"grow"}, h("b",null,"Từ cần học thuộc tuần này"), h("div",{class:"small muted"}, L.length+" từ, "+got+" từ đã vào sổ ôn"))),
     h("div",{class:"plan-body"}, groups.map(([i, list]) => h("div",null, h("h4",{style:"margin:12px 0 2px"}, i === "up" ? "Từ nâng cấp" : "Sub "+i+(subName(i) ? ": "+subName(i) : "")), list.map(row)))));
@@ -3743,13 +3866,14 @@ const VCAP = 20;
 let vBank = null;
 let vpool = {};
 const NHINB = NHIFAM;
-const VS = () => vBank === "mine" ? NB.mine : vBank === "wk" ? vpool : S.vocab;
+const VS = () => vBank === "mine" ? (review && review.chain ? vpool : NB.mine) : vBank === "wk" ? vpool : S.vocab;
+const vWk = () => vBank === "wk" || !!(review && review.chain);
 let review = null, vtest = null;
 const vqueue = () => { const t = dkey(new Date()); return Object.keys(VS()).filter(w => VS()[w].due <= t && (vBank !== "mine" || VS()[w].m)).sort((a, b) => VS()[a].due < VS()[b].due ? -1 : VS()[a].due > VS()[b].due ? 1 : 0); };
 const VTYPE = { flip:"Nhìn từ, nhớ nghĩa", typevi:"Nhìn nghĩa, gõ từ", listen:"Nghe, gõ từ", blank:"Điền từ vào câu" };
 function vPickType(w){
   const v = VS()[w], opts = v.box <= 1 ? ["flip","blank","listen"] : v.box === 2 ? ["blank","typevi","listen"] : ["typevi","listen","blank"];
-  const ok = opts.filter(t => t !== "blank" || (v.ex && vRegex(w).test(v.ex)));
+  const ok = opts.filter(t => t !== "blank" || vCtxs(v, w).length);
   const nl = ok.filter(t => t !== v.lt), pool = nl.length ? nl : ok;
   return pool[Math.floor(Math.random() * pool.length)];
 }
@@ -3762,14 +3886,14 @@ function vCard(w, type, cb){
   const tag = h("div",{class:"vtag"}, VTYPE[type]);
   const reveal = (res, extra) => {
     const fb = h("div",{class:"fbtxt "+(res === "fail" ? "bad" : "ok")}, res === "ok" ? "Đúng rồi!" : res === "late" ? "Đúng rồi (lần 2), mình ôn lại sớm nhé." : "Chưa đúng. Đáp án: "+w);
-    card.append(fb, h("div",{class:"m"}, w+" = "+vMeans(v)), v.ex ? h("div",{class:"small",style:"font-style:italic"}, v.ex + (v.exVi ? "  (" + v.exVi + ")" : "")) : null,
+    card.append(fb, h("div",{class:"m"}, w+" = "+vMeans(v)), vExEls(v),
       h("button",{class:"btn",type:"button",onClick:() => cb(res)}, "Tiếp"));
     const onEnter = e => { if (!card.isConnected){ document.removeEventListener("keydown", onEnter); return; } if (e.key !== "Enter" || e.repeat) return; e.preventDefault(); document.removeEventListener("keydown", onEnter); cb(res); };
     setTimeout(() => document.addEventListener("keydown", onEnter), 200);
   };
   if (type === "flip"){
     const rate = ok => cb(ok ? "ok" : "fail");
-    const m = h("div",{class:"m"}, vMeans(v)), ex = v.ex ? h("div",{class:"small",style:"font-style:italic"}, v.ex + (v.exVi ? "  (" + v.exVi + ")" : "")) : null;
+    const m = h("div",{class:"m"}, vMeans(v)), ex = vExEls(v);
     const act = h("div",{class:"row",style:"justify-content:center"}, h("button",{class:"btn danger",type:"button",onClick:() => rate(false)},"Chưa nhớ"), h("button",{class:"btn",type:"button",onClick:() => rate(true)},"Mình nhớ rồi"));
     const back = h("div",{class:"vq",style:"padding:0"}, m, ex, act); back.hidden = true;
     card.append(tag, h("div",{class:"w"}, w), speak, meta, h("div",{class:"small muted"},"Thử nhớ nghĩa trước khi lật thẻ."),
@@ -3778,7 +3902,8 @@ function vCard(w, type, cb){
   }
   let tries = 0, fin = false, tm = null;
   const inp = h("input",{class:"txt vin",type:"text",autocomplete:"off",autocapitalize:"none",spellcheck:"false",placeholder:"Gõ bằng tiếng Anh"});
-  const bl = type === "blank" ? v.ex.replace(vRegex(w), "_____") : null, surf = type === "blank" ? (v.ex.match(vRegex(w)) || [w])[0] : w;
+  const cx = type === "blank" ? (() => { const c = vCtxs(v, w); return c[Math.floor(Math.random() * c.length)] || { ex:v.ex || w, m:vMeans(v) }; })() : null;
+  const bl = type === "blank" ? cx.ex.replace(vRegex(w), "_____") : null, surf = type === "blank" ? (cx.ex.match(vRegex(w)) || [w])[0] : w;
   const good = x => { const a = norm(x); return a !== "" && (a === norm(w) || a === norm(surf)); };
   const btn = h("button",{class:"btn",type:"button"},"Kiểm tra");
   const idk = h("button",{class:"btn soft sm",type:"button",onClick:() => end("fail")},"Mình không nhớ");
@@ -3789,7 +3914,7 @@ function vCard(w, type, cb){
     tries++; if (tries >= 2) return end("fail"); msg.hidden = false; inp.select(); };
   btn.addEventListener("click", check); inp.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); check(); } });
   if (type === "typevi") card.append(tag, h("div",{class:"vw"}, vMeans(v)), h("div",{class:"small muted"}, (v.pos ? v.pos + "  ·  " : "") + "Viết từ tiếng Anh nghĩa là vậy"), inp, msg, h("div",{class:"row",style:"justify-content:center"}, btn, idk));
-  else if (type === "listen" && vBank === "wk"){
+  else if (type === "listen" && vWk()){
     const lets = w.replace(/[^A-Za-z0-9]/g,"").split(""), total = lets.length;
     let plays = 0, cd = 3, seen = false;
     inp.classList.add("vhid"); inp.placeholder = "";
@@ -3808,8 +3933,8 @@ function vCard(w, type, cb){
     tm = setInterval(() => { if (fin) return clearInterval(tm); if (card.isConnected) seen = true; else if (seen) return clearInterval(tm); cd--; if (cd <= 0) playNow(); else upd(); }, 1000);
   }
   else if (type === "listen") card.append(tag, h("div",{class:"small muted"},"Nghe và gõ lại từ bạn nghe được"), h("button",{class:"btn bigsay",type:"button",onClick:say},"🔊 Nghe"), inp, msg, h("div",{class:"row",style:"justify-content:center"}, btn, idk));
-  else card.append(tag, h("div",{class:"vblank"}, bl), h("div",{class:"small muted"}, "Nghĩa của từ cần điền: " + vMeans(v)), inp, msg, h("div",{class:"row",style:"justify-content:center"}, btn, idk));
-  setTimeout(() => { if (type === "listen" && vBank !== "wk") say(); inp.focus(); }, 60);
+  else card.append(tag, h("div",{class:"vblank"}, bl), h("div",{class:"small muted"}, "Nghĩa của từ cần điền: " + ((v.alt || []).length ? cx.m : vMeans(v))), inp, msg, h("div",{class:"row",style:"justify-content:center"}, btn, idk));
+  setTimeout(() => { if (type === "listen" && !vWk()) say(); inp.focus(); }, 60);
   return card;
 }
 function vApply(w, res, type){
@@ -3819,7 +3944,7 @@ function vApply(w, res, type){
   else if (res === "late"){ v.due = addDays(INTERVALS[v.box] || 1); }
   else { v.box = 0; v.due = addDays(1); }
   v.lt = type;
-  if (vBank === "wk"){ v.n = (v.n || 0) + 1; v.last = dkey(new Date());
+  if (vWk()){ v.n = (v.n || 0) + 1; v.last = dkey(new Date());
     if (v.wk){ (S.vstats || (S.vstats = {}))[w] = { box:v.box, n:v.n, last:v.last, lt:v.lt }; save(); } else nbSave(); return; }
   if (vBank === "mine") nbSave(); else save();
 }
@@ -3852,7 +3977,7 @@ function vWordRow(w, v){
     if (vRowStop) vRowStop(); vRowStop = () => { reset(); typeOff(); }; typeOff(); wrapIn.hidden = false; tc.hidden = false; tc.textContent = "Nghe và gõ lại từ này 3 lần"; on = true; run(1); inp.focus(); }},"🔊");
   return h("div",{class:"vrow vw2"}, btn,
     h("div",{class:"vwl"}, wb, v.pos ? h("div",{class:"small muted"}, v.pos) : null, v.ipa ? h("div",{class:"vipa"}, v.ipa) : null, cnt, wrapIn, tc, h("span",{class:"boxdots",style:"margin-top:6px",title:"Mức nhớ"}, [0,1,2,3,4].map(i => h("i",{class:i<=v.box&&v.box>0?"f":""})))),
-    h("div",{class:"vwr"}, h("div",{class:"vmean"}, vMeans(v)), v.ex ? h("div",{class:"small vex"}, v.ex) : null));
+    h("div",{class:"vwr"}, h("div",{class:"vmean"}, NHIFAM && (v.wk || v.star) ? starBtn(w, v) : null, vMeans(v)), v.ex ? h("div",{class:"small vex"}, v.ex) : null));
 }
 /* nhắc đặt tay đúng trên bàn phím trước bước Nghe và gõ (chỉ Nhi) */
 function handsSvg(){
@@ -3907,6 +4032,17 @@ function vStage(si){
     else sh.forEach((w, i) => { if (i % 5 === 0) ch.push([]); ch[ch.length - 1].push(w); });
     if (ty === "blank" && ch.length > 1 && ch[ch.length - 1].length < 3) ch[ch.length - 2].push(...ch.pop()); r.rounds = ch; r.ri = 0; }
   r.q = ty === "list" || ty === "flip" || ty === "blank" ? [] : shuffle(r.words).map(w => ({ w, again:false, ty:ty === "blank" && !(vpool[w].ex && vRegex(w).test(vpool[w].ex)) ? "typevi" : ty }));
+}
+/* ôn theo danh sách từ do học viên chọn hoặc bốc ngẫu nhiên từ Từ của Nhi/Danny (không giới hạn số từ) */
+function startMineChain(words){
+  vpool = {}; words.forEach(k => { const e = NB.mine[k]; if (e && e.m){ if (e.box == null) e.box = 0; vpool[k] = e; } });
+  const ws = shuffle(Object.keys(vpool));
+  review = { chain:true, wk:"mine", extra:true, words:ws, si:0, q:[], i:0, res:{}, total:ws.length, redo:() => startMineChain(ws) };
+  vStage(0);
+}
+function startMineCards(words){
+  const q = shuffle(words.filter(w => NB.mine[w] && NB.mine[w].m));
+  review = { q:q.map(w => ({ w, again:false })), i:0, ok:0, bad:0, total:q.length };
 }
 function startReview(n){
   const q = vqueue().slice(0, n || VCAP);
@@ -3988,16 +4124,50 @@ function vocabView(sub, arg){
         if (v.ex || v.ipa){ row.style.cursor = "pointer"; row.addEventListener("click", () => { det.style.display = det.style.display === "none" ? "block" : "none"; }); }
         return row; })); });
   }
-  let adding = !!arg;
+  let adding = !!arg, mMode = "rand", mN = 10, mFlt = "all", mrefresh = null; const mSel = new Set();
+  const mFltWords = () => { const M = NB.mine, t = dkey(new Date());
+    return Object.keys(M).filter(w => M[w].m && (mFlt === "all" || (mFlt === "own" && !M[w].star) || (mFlt === "star" && M[w].star) || (mFlt === "weak" && (M[w].box || 0) <= 1) || (mFlt === "due" && M[w].due <= t))).sort(); };
+  function mineReviewEls(){
+    const M = NB.mine, all = Object.keys(M).filter(w => M[w].m), pool = mFltWords(), t = dkey(new Date());
+    const cn = f => all.filter(f).length;
+    const fl = dd([{ v:"all", t:TX("Tất cả ("+all.length+" từ)","All ("+all.length+" words)","全部 ("+all.length+" 個字)") },
+      { v:"own", t:TX("Từ tự ghi ("+cn(w => !M[w].star)+")","My own words ("+cn(w => !M[w].star)+")","自己記的字 ("+cn(w => !M[w].star)+")") },
+      { v:"star", t:TX("Từ gắn sao ("+cn(w => M[w].star)+")","Starred words ("+cn(w => M[w].star)+")","加星號的字 ("+cn(w => M[w].star)+")") },
+      { v:"weak", t:TX("Từ chưa nhớ chắc ("+cn(w => (M[w].box || 0) <= 1)+")","Words I don't know well ("+cn(w => (M[w].box || 0) <= 1)+")","還不熟的字 ("+cn(w => (M[w].box || 0) <= 1)+")") },
+      { v:"due", t:TX("Từ đến hạn ôn ("+cn(w => M[w].due <= t)+")","Due for review ("+cn(w => M[w].due <= t)+")","到期該複習 ("+cn(w => M[w].due <= t)+")") }],
+      { cls:"txt", label:TX("Nhóm từ","Word group","字群"), value:mFlt, onChange:v => { mFlt = v; render(); } });
+    const nIn = h("input",{class:"txt",type:"number",min:"1",inputmode:"numeric",value:String(Math.max(1, Math.min(mN, pool.length || 1))),style:"width:96px","aria-label":TX("Số từ cần ôn","Number of words","要複習的字數")});
+    const info = h("div",{class:"small muted",style:"margin:6px 0 10px"});
+    const b1 = h("button",{class:"btn",type:"button"}, TX("Ôn chuỗi 4 bước","4-step practice","四步驟練習")), b2 = h("button",{class:"btn soft",type:"button"}, TX("Ôn thẻ nhanh","Quick cards","快速字卡"));
+    const chosen = () => mMode === "pick" ? [...mSel].filter(w => M[w] && M[w].m) : shuffle(pool).slice(0, Math.max(1, Math.min(mN, pool.length)));
+    mrefresh = () => { const n = mMode === "pick" ? [...mSel].filter(w => M[w] && M[w].m).length : Math.min(Math.max(1, mN), pool.length);
+      info.textContent = mMode === "pick" ? TX("Đã chọn "+n+" từ. Tick ô vuông ở danh sách bên dưới.","Selected "+n+" words. Tick the boxes in the list below.","已選 "+n+" 個字，請在下方清單勾選。")
+        : TX("Sẽ bốc ngẫu nhiên "+n+" trong "+pool.length+" từ của nhóm này.","Will pick "+n+" random words out of "+pool.length+" in this group.","將從這一群 "+pool.length+" 個字中隨機抽 "+n+" 個。");
+      b1.disabled = b2.disabled = !n; };
+    nIn.addEventListener("input", () => { const n = parseInt(nIn.value, 10); if (n > 0) mN = n; mrefresh(); });
+    const go = (fn) => () => { const ws = chosen(); if (!ws.length){ toast(TX("Chưa có từ nào để ôn","No words to practice yet","還沒有可複習的字")); return; } fn(ws); render(); window.scrollTo(0,0); };
+    b1.addEventListener("click", go(startMineChain)); b2.addEventListener("click", go(startMineCards));
+    const mb = (k, t) => h("button",{class:"btn sm"+(mMode === k ? "" : " soft"),type:"button","aria-pressed":mMode === k ? "true" : "false",onClick:() => { mMode = k; render(); }}, t);
+    const el = h("div",{class:"card tint"}, h("h3",{style:"margin:0 0 8px"}, TX("Ôn tập từ trong sổ tay","Practice words from my notebook","複習筆記本裡的字")),
+      h("div",{class:"row",style:"align-items:center;gap:8px;flex-wrap:wrap"}, h("span",{class:"small"}, TX("Nhóm từ","Word group","字群")), fl),
+      h("div",{class:"row",style:"margin-top:10px;gap:8px;flex-wrap:wrap"}, mb("rand", TX("Ngẫu nhiên","Random","隨機")), mb("pick", TX("Tự chọn từ","Choose words","自己選字"))),
+      mMode === "rand" ? h("div",{class:"row",style:"margin-top:10px;align-items:center;gap:8px"}, h("span",{class:"small"}, TX("Số từ:","Number of words:","字數：")), nIn) :
+        h("div",{class:"row",style:"margin-top:10px;gap:8px;flex-wrap:wrap"},
+          h("button",{class:"btn soft sm",type:"button",onClick:() => { pool.forEach(w => mSel.add(w)); render(); }}, TX("Chọn hết "+pool.length+" từ đang hiện","Select all "+pool.length+" shown","全選目前顯示的 "+pool.length+" 個字")),
+          h("button",{class:"btn soft sm",type:"button",onClick:() => { mSel.clear(); render(); }}, TX("Bỏ chọn hết","Clear selection","取消全選"))),
+      info, h("div",{class:"row",style:"gap:8px;flex-wrap:wrap"}, b1, b2),
+      h("div",{class:"small muted",style:"margin-top:8px"}, TX("Ôn chuỗi 4 bước: Xem, Lật ghép, Nghe, Kéo thả. Từ nhiều nghĩa được hỏi cả các nghĩa và các ngữ cảnh bạn đã ghi.","4-step practice: Look, Match, Listen, Drag. Words with several meanings are asked with every meaning and context you saved.","四步驟練習：看、配對、聽、拖放。多義字會問你記下的每個意思與語境。")));
+    mrefresh(); return el;
+  }
   function mineEls(){
     const M = NB.mine, words = Object.keys(M).sort(), due = vqueue();
     return [h("a",{class:"btn soft",href:VHOME},COVER ? "← Chọn học viên" : "← Sổ từ vựng"), h("h1",{style:"margin-top:16px"},"📒 Từ của "+MY_NAME()),
       h("p",{class:"muted"},"Từ bạn tự thêm, riêng với từ của bài học. Từ được ôn lại sau 1, 3, 7, 14, 30 ngày nếu bạn nhớ."),
-      NHINB ? h("div",{class:"card tint"}, h("div",{class:"row"}, h("div",{class:"grow"}, h("h3",{style:"margin:0"}, words.length+" từ"), h("div",{class:"small muted"},"Các từ này tự vào lượt ôn trong Sổ từ vựng, ôn cùng từ của tuần.")), h("a",{class:"btn",href:VHOME},"Đi ôn"))) :
+      NHINB ? mineReviewEls() :
       h("div",{class:"card tint"}, h("div",{class:"row"}, h("div",{class:"grow"}, h("h3",{style:"margin:0"}, due.length ? due.length+" từ cần ôn hôm nay" : "Hôm nay không có từ nào cần ôn"), h("div",{class:"small muted"}, words.length+" từ")),
         h("button",{class:"btn",type:"button",disabled:!due.length,onClick:() => { startReview(); render(); }},"Ôn ngay"))),
       adding ? mineAddEl(() => { adding = false; render(); }, arg) : h("button",{class:"btn block",type:"button",style:"margin-bottom:12px",onClick:() => { adding = true; arg = ""; render(); }},"➕ Thêm từ mới"),
-      words.length ? h("div",{class:"card"}, words.map(w => mineRowEl(w, render, false))) : h("div",{class:"card celebrate mcard",style:"text-align:center"}, mascot("happy"), h("p",{class:"muted"},"Chưa có từ nào. Bấm “Thêm từ mới”, hoặc chạm vào một từ trong bài đọc rồi thêm vào đây."))];
+      words.length ? h("div",{class:"card"}, (NHINB ? mFltWords() : words).map(w => mineRowEl(w, render, false, NHINB && mMode === "pick" ? { set:mSel, on:() => mrefresh && mrefresh() } : null))) : h("div",{class:"card celebrate mcard",style:"text-align:center"}, mascot("happy"), h("p",{class:"muted"},"Chưa có từ nào. Bấm “Thêm từ mới”, hoặc chạm vào một từ trong bài đọc rồi thêm vào đây."))];
   }
   function chainBar(r){
     return h("div",{class:"tsteps vch",style:"margin-bottom:12px"}, VCHAIN.map(([k, t], i) => [i ? h("span",{class:"tarr"},"→") : null,
@@ -4071,9 +4241,9 @@ function vocabView(sub, arg){
       P[r.wk] = { n:(o.n || 0) + 1, d:t, dn }; (S.vdays || (S.vdays = {}))[t] = (S.vdays[t] || 0) + 1; save(); review = null;
       return [h("div",{class:"card mcard",style:"text-align:center"}, mascot("cheer"), h("h2",null,"Xong lượt ôn!"),
         h("p",{class:"muted"}, n+" từ: "+(n - bad.length - late.length)+" nhớ tốt"+(late.length ? ", "+late.length+" nhớ sau lần thử 2" : "")+(bad.length ? ", "+bad.length+" cần ôn lại" : "")+"."),
-        h("p",{class:"small muted"},"Đây là lượt ôn thứ "+P[r.wk].n+" của tuần này, hôm nay "+dn+" lượt."),
+        r.redo ? null : h("p",{class:"small muted"},"Đây là lượt ôn thứ "+P[r.wk].n+" của tuần này, hôm nay "+dn+" lượt."),
         bad.length ? h("div",{class:"chips",style:"justify-content:center"}, bad.map(w => h("span",{class:"pill"}, w))) : null,
-        h("div",{class:"row",style:"justify-content:center;margin-top:12px"}, h("button",{class:"btn soft",type:"button",onClick:() => { startPass(r.wk, true); render(); window.scrollTo(0,0); }},"Ôn thêm, xào từ ngẫu nhiên"),
+        h("div",{class:"row",style:"justify-content:center;margin-top:12px"}, h("button",{class:"btn soft",type:"button",onClick:() => { if (r.redo) r.redo(); else startPass(r.wk, true); render(); window.scrollTo(0,0); }},"Ôn thêm, xào từ ngẫu nhiên"),
           h("button",{class:"btn",type:"button",onClick:() => render()},"Về sổ từ")))];
     }
     const [sk, sName] = VCHAIN[r.si];
@@ -4897,6 +5067,7 @@ async function boot(){
     if (location.hash.startsWith("#/settings")) route();
   });
   /* vẽ ngay từ dữ liệu trên máy, đồng bộ mạng chạy nền rồi chỉ vẽ lại khi có thay đổi */
+  fabInit();
   window.addEventListener("hashchange", route);
   route();
   const sig = () => JSON.stringify([S.updatedAt, NB.updatedAt, Object.keys(WEEKS).map(n => n + ":" + (WEEKS[n].src || "") + ":" + (WEEKS[n].stub ? 1 : 0))]);
