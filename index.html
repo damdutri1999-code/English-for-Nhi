@@ -82,6 +82,15 @@ body.cover .nbfab{display:none}
 .pmb.ok::before{content:"✓ "; font-weight:900}
 .pmb.bad{border-color:#b3261e; background:#fbe3e0; color:#7a1a14; animation:pmsh .4s}
 @keyframes pmsh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.cagrid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px}
+@media (max-width:640px){ .cagrid{grid-template-columns:minmax(0,1fr)} }
+.cac{min-width:0; padding:10px 12px; border:2px solid var(--line); border-radius:14px; background:var(--paper)}
+.cac p{margin:0 0 .6em; line-height:2.05}
+.cax{font:inherit; color:inherit; background:var(--p100); border:0; border-bottom:2px dashed var(--p600); border-radius:4px; padding:0 2px; cursor:pointer}
+.cax.sel{background:var(--p200); outline:3px solid var(--p600); font-weight:800}
+.cax.ok{background:#e3f3e9; border-bottom:2px solid #2e7d4f; color:#1d5434; font-weight:700; cursor:default}
+.cax.ok::after{content:" ✓"; font-size:.8em}
+.cax.bad{background:#fbe3e0; border-bottom-color:#b3261e; color:#7a1a14; animation:pmsh .4s}
 .nbpick{width:22px; height:22px; flex:none; margin-right:6px; accent-color:var(--p600)}
 body.immersive .tabs{display:none}
 body.immersive .wrap{padding-bottom:140px}
@@ -1795,9 +1804,9 @@ function compileWeek(j){
       if (st.type === "sets") step.sets = (st.sets || []).map((x, xi) => prepSet(x, id+"."+step.key+"."+xi, false));
       if (st.type === "read" || st.type === "listen") step.sets = (st.sets || []).map((x, xi) => prepSet(x, id+"."+step.key+"."+xi, true));
       if (st.type === "read"){ step.vocab = st.vocab || {}; step.noAdd = vlist.length > 0; }
-      const pp = NHIFAM && st.type === "read" ? prePairs(step, vlist) : [];
-      if (pp.length >= 3)
-        return [{ type:"dich", key:step.key + "-dich", dichOf:step.key, title:TX("Đọc - dịch","Read: match","閱讀配對"), min:"", icon:"swap", pairs:pp, sets:[] }, step];
+      const plan = NHIFAM && st.type === "read" ? dichBuild(step, vlist) : null;
+      if (plan)
+        return [{ type:"dich", key:step.key + "-dich", dichOf:step.key, title:TX("Đọc - dịch","Read: match","閱讀配對"), min:"", icon:"swap", plan, sets:[] }, step];
       return [step]; }) };
     const c = j.challenges && j.challenges[k];
     if (c) CH[id] = { title:c.title || "Challenge", stages:(c.stages || []).map((g, gi) => ({ title:g.title, sets:(g.sets || []).map((x, xi) => prepSet(x, id+".c"+gi+"."+xi, false)) })) };
@@ -3314,9 +3323,57 @@ function matchCols(pairs, onDone, onSkip){
     h("div",{class:"pmx"}, h("div",{class:"pmc"}, h("div",{class:"pmh"}, "English"), L), h("div",{class:"pmc"}, h("div",{class:"pmh"}, TX("Nghĩa tiếng Việt","Meaning in Chinese","中文意思")), R)),
     foot);
 }
+/* ĐỌC ĐỐI CHIẾU (contrastive): hai đoạn văn cạnh nhau, từ/cụm từ trong đoạn tiếng Anh là nút bấm để nối sang chỗ dịch trong đoạn L1.
+   Dữ liệu: step.text + step.textVi (Danny: textZh) cùng số đoạn; step.align = [{en, vi, zh}] chọn các cặp (tối đa 12). Không có align thì tự dò từ vocab.
+   Không có đoạn dịch thì rơi về ghép hai cột như trước. */
+function dichBuild(rd, vl){
+  const enP = (Array.isArray(rd.text) ? rd.text : []).map(t => String(t).normalize("NFC"));
+  const k1 = DAN && Array.isArray(rd.textZh) && rd.textZh.length ? "textZh" : "textVi";
+  const l1P = (Array.isArray(rd[k1]) ? rd[k1] : []).map(t => String(t).normalize("NFC"));
+  if (enP.length && l1P.length === enP.length){
+    let cand = [];
+    if (Array.isArray(rd.align) && rd.align.length) cand = rd.align.map(x => ({ en:String(x.en || "").trim(), m:l1Of(DAN ? (x.zh || x.vi) : x.vi) }));
+    else if (rd.vocab && typeof rd.vocab === "object") cand = Object.keys(rd.vocab).map(k => ({ en:k, m:l1Of(rd.vocab[k]) })).sort((a, b) => (b.en.split(/\s+/).length - a.en.split(/\s+/).length) || (b.en.length - a.en.length));
+    const occ = { en:enP.map(() => []), l1:l1P.map(() => []) }, free = (sd, pi, a, b) => !occ[sd][pi].some(o => a < o[1] && b > o[0]), pairs = [];
+    cand.forEach(c => {
+      if (pairs.length >= 12 || !c.en || !c.m) return;
+      let a = null; for (let pi = 0; pi < enP.length && !a; pi++){ const m = vRegex(c.en).exec(enP[pi]); if (m && free("en", pi, m.index, m.index + m[0].length)) a = { pi, s:m.index, e:m.index + m[0].length }; }
+      if (!a) return;
+      const opts = [c.m].concat(c.m.split(/\s*[\/;,，；、]\s*/)).map(x => x.replace(/\s*[（(].*?[)）]\s*/g, " ").trim()).filter(x => x.length >= (DAN ? 1 : 2));
+      let b = null; for (const o of opts){ for (let pi = 0; pi < l1P.length && !b; pi++){ const ix = l1P[pi].toLowerCase().indexOf(o.toLowerCase()); if (ix >= 0 && free("l1", pi, ix, ix + o.length)) b = { pi, s:ix, e:ix + o.length }; } if (b) break; }
+      if (!b) return;
+      occ.en[a.pi].push([a.s, a.e]); occ.l1[b.pi].push([b.s, b.e]);
+      pairs.push({ enP:a.pi, enS:a.s, enE:a.e, l1P:b.pi, l1S:b.s, l1E:b.e });
+    });
+    if (pairs.length >= 3) return { kind:"para", en:enP, l1:l1P, pairs };
+  }
+  const cp = prePairs(rd, vl); return cp.length >= 3 ? { kind:"cards", pairs:cp } : null;
+}
+function paraMatch(plan, onDone){
+  const P = plan.pairs, sp = P.map(() => ({})); let sel = null, done = 0, miss = 0, lock = false;
+  const cnt = h("b",null,"0 / " + P.length), foot = h("div",{style:"text-align:center;margin-top:12px"});
+  const pick = (i, side, b) => {
+    if (lock || b.classList.contains("ok")) return;
+    if (side === "en") playAudio({ text:b.textContent, rate:.85 });
+    if (!sel){ sel = { i, side, b }; b.classList.add("sel"); return; }
+    if (sel.b === b){ b.classList.remove("sel"); sel = null; return; }
+    if (sel.side === side){ sel.b.classList.remove("sel"); sel = { i, side, b }; b.classList.add("sel"); return; }
+    if (sel.i === i){ [sp[i].en, sp[i].l1].forEach(x => { x.classList.remove("sel"); x.classList.add("ok"); }); sel = null; done++; cnt.textContent = done + " / " + P.length;
+      if (done === P.length){ foot.append(h("div",{class:"fbtxt ok"}, TX("Nối đúng hết rồi! Bấm Tiếp tục để đọc bài.","All matched! Press Continue to read the text.","全部對應正確！按「繼續」開始閱讀。"))); onDone(miss); } }
+    else { miss++; lock = true; const a = sel.b; a.classList.add("bad"); b.classList.add("bad"); setTimeout(() => { a.classList.remove("bad", "sel"); b.classList.remove("bad"); sel = null; lock = false; }, 800); }
+  };
+  const col = (side, paras, head) => h("div",{class:"cac"}, h("div",{class:"pmh"}, head), paras.map((t, pi) => {
+    const segs = P.map((q, i) => ({ i, s:q[side + "S"], e:q[side + "E"], pi:q[side + "P"] })).filter(x => x.pi === pi).sort((a, b) => a.s - b.s), kids = []; let at = 0;
+    segs.forEach(g => { if (g.s > at) kids.push(t.slice(at, g.s)); const b = h("button",{class:"cax",type:"button"}, t.slice(g.s, g.e)); sp[g.i][side] = b; b.addEventListener("click", () => pick(g.i, side, b)); kids.push(b); at = g.e; });
+    if (at < t.length) kids.push(t.slice(at)); return h("p",null,...kids); }));
+  return h("div",{class:"card"}, h("h3",{style:"margin:0 0 4px"}, TX("Đọc - dịch: nối từ giữa hai đoạn văn","Read and compare: link words across the two texts","閱讀對照：連結兩段文字中的字詞")),
+    h("p",{class:"small muted",style:"margin:0 0 10px"}, TX("Chạm một từ hoặc cụm từ có gạch chân ở đoạn tiếng Anh, rồi chạm phần dịch tương ứng ở đoạn tiếng Việt (chạm theo thứ tự ngược lại cũng được). Đã nối: ","Tap an underlined word or phrase in the English text, then tap its match in the Chinese text (the other way round also works). Linked: ","點英文段落中有底線的字詞，再點中文段落中對應的部分（順序相反也可以）。已連結："), cnt),
+    h("div",{class:"cagrid"}, col("en", plan.en, "English"), col("l1", plan.l1, TX("Tiếng Việt","Chinese (繁體中文)","中文"))), foot);
+}
 /* bước riêng "Đọc - dịch", đứng ngay trước bước Đọc (tự chèn khi biên dịch tuần, mọi buổi có bài đọc, chỉ Nhi và Danny) */
 function dichStep(step, ctx){
-  const pairs = step.pairs || [];
+  const pl = step.plan, pairs = pl && pl.kind === "cards" ? pl.pairs : [];
+  if (pl && pl.kind === "para") return paraMatch(pl, () => ctx.done());
   return pairs.length ? matchCols(pairs, () => ctx.done()) : h("div",{class:"card"}, h("p",{class:"muted"}, TX("Bài đọc này chưa có từ để ghép.","This text has no words to match yet.","這篇閱讀還沒有可配對的字詞。")), h("button",{class:"btn",type:"button",onClick:() => ctx.done()}, TX("Tiếp tục","Continue","繼續")));
 }
 function readStep(step, ctx){
