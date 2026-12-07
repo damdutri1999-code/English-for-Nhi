@@ -4192,7 +4192,7 @@ function vocabView(sub, arg){
         if (v.ex || v.ipa){ row.style.cursor = "pointer"; row.addEventListener("click", () => { det.style.display = det.style.display === "none" ? "block" : "none"; }); }
         return row; })); });
   }
-  let adding = !!arg, mMode = "rand", mN = 10, mFlt = "all", mrefresh = null; const mSel = new Set();
+  let adding = !!arg, mMode = "rand", mN = 10, mFlt = "all", mrefresh = null, mTab = "wk"; const mSel = new Set();
   /* gom từ: wkScope = true thì thêm list từ của tuần đang chọn (Nhi, Danny) */
   const uniMap = wkScope => { const M = {}, wk = vWeekSel(), pl = wkScope ? vBuildPool(wk) : {}; Object.keys(pl).forEach(k => { M[k] = pl[k]; M[k].fromWk = true; });
     Object.keys(NB.mine).forEach(k => { const e = NB.mine[k]; if (e && e.m) M[k] = Object.assign(e, { fromWk:!!pl[k] }); }); return M; };
@@ -4356,10 +4356,11 @@ function vocabView(sub, arg){
     const wkSet = new Set(L.map(x => x.en.toLowerCase()));
     const own = Object.keys(NB.mine).filter(w => NB.mine[w].m && !wkSet.has(w)).sort();
     const dueOwn = own.filter(w => NB.mine[w].due <= dkey(new Date())).length;
-    const listCard = h("div",{class:"card"}, h("h3",{style:"margin:0 0 4px"}, TX("Danh sách từ","Word list","單字清單")),
-      L.length ? [h("div",{class:"small muted",style:"margin:8px 0 2px;font-weight:700"}, "Từ của "+wTxt(wk)+" · "+L.length+" từ"), L.map(wkRow)] : null,
-      h("div",{class:"small muted",style:"margin:12px 0 2px;font-weight:700"}, TX("Từ của "+MY_NAME()+" · "+own.length+" từ","Your own words · "+own.length,"我的字 · "+own.length+" 個字")),
-      own.length ? own.map(w => mineRowEl(w, render, false, sel ? { set:mSel, on:() => mrefresh && mrefresh() } : null))
+    const tabB = (k, t, n) => h("button",{class:"btn sm"+(mTab === k ? "" : " soft"),type:"button","aria-pressed":mTab === k ? "true" : "false",style:"flex:1",onClick:() => { mTab = k; render(); }}, t);
+    const listCard = h("div",{class:"card"}, h("div",{class:"row",style:"gap:8px;margin-bottom:6px"},
+        tabB("wk", TX("Từ của "+wTxt(wk)+" ("+L.length+")","Week "+wk+" words ("+L.length+")","第 "+wk+" 週的字 ("+L.length+")")), tabB("own", TX("Từ của "+MY_NAME()+" ("+own.length+")",MY_NAME()+"'s words ("+own.length+")",MY_NAME()+" 的字 ("+own.length+")"))),
+      mTab === "wk" ? (L.length ? L.map(wkRow) : h("p",{class:"small muted"}, "Tuần này chưa có từ."))
+      : own.length ? own.map(w => mineRowEl(w, render, false, sel ? { set:mSel, on:() => mrefresh && mrefresh() } : null))
         : h("p",{class:"small muted",style:"margin:6px 0 0"}, TX("Chưa có từ nào. Bấm nút Ghi từ ở góc dưới bên phải để tự ghi, hoặc thả sao cạnh từ của tuần.","Nothing yet. Use the Add word button at the bottom right, or star a word from the week list.","還沒有字。按右下角的「記單字」，或替本週的字加星號。")));
     return [h("h1",{style:"margin-bottom:6px"},"Sổ từ vựng"), h("div",{class:"vgrid"}, h("div",null,
       ws.length > 1 ? dd(ws.map(n => ({ v:n, t:wTxt(n)+": "+WEEKS[n].title })), { cls:"txt", label:"Chọn tuần", value:wk, onChange:v => { vwk = +v; render(); } }) : null,
