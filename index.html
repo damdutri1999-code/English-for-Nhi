@@ -4079,8 +4079,7 @@ function vBuildPool(wk){
   const pool = {}, W = WEEKS[wk], st = S.vstats || {};
   ((W && W.vocabList) || []).forEach(x => { const k = x.en.toLowerCase(), s0 = st[k] || {};
     pool[k] = { m:x.vi, pos:x.pos, ipa:x.ipa, ex:x.ex, exVi:x.exVi, sub:x.sub, up:x.up, box:s0.box || 0, n:s0.n || 0, last:s0.last, lt:s0.lt, wk:true }; });
-  Object.keys(NB.mine).forEach(k => { const e = NB.mine[k]; if (e && e.m){ if (e.box == null) e.box = 0; pool[k] = e; } });
-  return pool;
+  return pool; /* ôn tuần chỉ lấy list của tuần; từ tự ghi và từ thả sao nằm riêng trong sổ tay */
 }
 function vPassInfo(wk){ const p = (S.vpass || {})[wk] || {}, t = dkey(new Date()); return { n:p.n || 0, today:p.d === t ? (p.dn || 0) : 0 }; }
 function startPass(wk, extra){
@@ -4350,11 +4349,11 @@ function vocabView(sub, arg){
     return [h("h1",{style:"margin-bottom:6px"},"Sổ từ vựng"), h("div",{class:"vgrid"}, h("div",null,
       ws.length > 1 ? dd(ws.map(n => ({ v:n, t:wTxt(n)+": "+WEEKS[n].title })), { cls:"txt", label:"Chọn tuần", value:wk, onChange:v => { vwk = +v; render(); } }) : null,
       h("div",{class:"card tint",style:"margin-top:12px"}, h("h3",{style:"margin:0 0 6px"}, keys.length ? "Lượt ôn hôm nay" : "Sổ còn trống"),
-        keys.length ? [h("div",{class:"small muted",style:"margin-bottom:8px"}, keys.length+" từ trong sổ ("+L.length+" từ tuần "+wk+(mine ? " + "+mine+" từ của bạn" : "")+"). Mỗi lượt ôn "+Math.min(VPASS, keys.length)+" từ, từ chưa chắc được xếp trước."),
+        keys.length ? [h("div",{class:"small muted",style:"margin-bottom:8px"}, keys.length+" từ của tuần "+wk+". Mỗi lượt ôn "+Math.min(VPASS, keys.length)+" từ, từ chưa chắc được xếp trước."),
           h("div",{class:"tsteps vch",style:"margin-bottom:10px"}, VCHAIN.map(([k, t], i) => [i ? h("span",{class:"tarr"},"→") : null, h("span",{class:"tstep"}, h("b",null,String(i + 1)), t)])),
           h("div",{class:"small",style:"margin-bottom:10px"}, "Tuần này đã ôn "+info.n+" lượt"+(info.today ? ", hôm nay "+info.today+" lượt" : "")+". Đã gặp "+seen+" từ, nhớ chắc "+known+" từ."),
           info.today ? h("div",{class:"row"}, h("button",{class:"btn",type:"button",onClick:go(true)},"Ôn thêm, xào từ ngẫu nhiên"), h("button",{class:"btn soft",type:"button",onClick:go(false)},"Lượt ôn từ chưa chắc")) : h("div",{class:"row"}, h("button",{class:"btn",type:"button",onClick:go(false)},"Bắt đầu lượt ôn"))]
-        : h("p",{class:"muted small",style:"margin:0"},"Tuần này chưa có từ. Bạn vẫn có thể tự thêm từ ở “Từ của "+MY_NAME()+"”.")),
+        : h("p",{class:"muted small",style:"margin:0"},"Tuần này chưa có từ. Từ bạn tự ghi nằm ở sổ tay bên dưới.")),
       (() => { const M = NB.mine, mw = Object.keys(M).filter(w => M[w].m);
         return h("div",null, mw.length ? mineReviewEls(true) : h("div",{class:"card tint"}, h("h3",{style:"margin:0 0 6px"}, TX("Sổ tay của "+MY_NAME(),MY_NAME()+"'s notebook",MY_NAME()+" 的筆記本")),
             h("p",{class:"small muted",style:"margin:0"}, TX("Chưa có từ nào. Bấm nút Ghi từ ở góc dưới bên phải để tự ghi từ, hoặc bấm ngôi sao cạnh từ trong danh sách để lưu vào sổ tay.","No words yet. Press Add word at the bottom right to save your own words, or tap the star next to a word in the list.","還沒有單字。按右下角的「記單字」自己記字，或點清單中字旁的星號存入筆記本。"))),
