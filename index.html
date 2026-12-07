@@ -4353,8 +4353,7 @@ function vocabView(sub, arg){
     const wkRow = x => { const w = x.en.toLowerCase(), v = vpool[w]; if (!v) return null;
       return h("div",{class:"vrow vcomp"}, pickCb(w), h("button",{class:"say",type:"button","aria-label":"Nghe "+w,onClick:() => playAudio({text:w,rate:.8})},"🔊"),
         h("div",{class:"grow"}, h("b",null,x.en), h("span",{class:"small muted",style:"margin-left:8px"}, (NB.mine[w] ? vMeans(NB.mine[w]) : "") || x.vi)), starBtn(w, v)); };
-    const wkSet = new Set(L.map(x => x.en.toLowerCase()));
-    const own = Object.keys(NB.mine).filter(w => NB.mine[w].m && !wkSet.has(w)).sort();
+    const own = Object.keys(NB.mine).filter(w => NB.mine[w].m).sort();
     const dueOwn = own.filter(w => NB.mine[w].due <= dkey(new Date())).length;
     const tabB = (k, t, n) => h("button",{class:"btn sm"+(mTab === k ? "" : " soft"),type:"button","aria-pressed":mTab === k ? "true" : "false",style:"flex:1",onClick:() => { mTab = k; render(); }}, t);
     const listCard = h("div",{class:"card"}, h("div",{class:"row",style:"gap:8px;margin-bottom:6px"},
