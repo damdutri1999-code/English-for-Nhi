@@ -2117,7 +2117,7 @@ function validateWeek(j){
   const VL = j.vocabList;
   if (!Array.isArray(VL) || !VL.length) W.push("Thiếu vocabList (danh sách từ cần học thuộc của tuần). Không có danh sách này thì web không ôn từ vựng cách quãng theo giáo án được.");
   else {
-    const seenW = new Set(); let rec = 0; const role = ((Number(j.week) || 1) - 1) % 3, target = (LRN.id === "tri" ? [[26,30],[28,32],[12,16]] : LRN.id === "bw" ? [[22,26],[22,26],[22,26]] : [[50,54],[52,56],[8,12]])[role];
+    const seenW = new Set(); let rec = 0; const role = ((Number(j.week) || 1) - 1) % 3, target = (LRN.id === "tri" ? [[26,30],[28,32],[12,16]] : LRN.id === "bw" ? [[22,26],[22,26],[22,26]] : ((Number(j.week) || 1) > 3 ? [[34,38],[44,48],[8,12]] : [[50,54],[52,56],[8,12]]))[role];
     VL.forEach((x, i) => { const wv = "vocabList[" + (i + 1) + "]";
       if (!x || !isStr(x.en) || !isStr(x.vi)){ E.push(wv + ": cần có en và vi (nghĩa tiếng Việt)."); return; }
       const k = x.en.trim().toLowerCase(); if (seenW.has(k)) W.push(wv + ": từ \"" + x.en + "\" bị trùng."); seenW.add(k);
@@ -2128,7 +2128,7 @@ function validateWeek(j){
       if (!Number.isInteger(x.sub) || x.sub < 1 || x.sub > 4) W.push(wv + " (" + x.en + "): sub phải là 1, 2, 3 hoặc 4.");
       if (x.recycled) rec++; });
     if (target && (VL.length < target[0] || VL.length > target[1])) W.push("vocabList có " + VL.length + " từ, mục tiêu cho tuần " + j.week + " là " + target[0] + " đến " + target[1] + " từ.");
-    if (LRN.id !== "bw" && role === 1 && rec < 10) W.push("Tuần " + j.week + " cần giữ khoảng 40% từ tuần trước (đánh dấu recycled:true), hiện mới có " + rec + " từ.");
+    if (LRN.id !== "bw" && role === 1 && rec < ((Number(j.week) || 1) > 3 && LRN.id !== "tri" ? 8 : 10)) W.push("Tuần " + j.week + " cần giữ các từ tuần trước (đánh dấu recycled:true), hiện mới có " + rec + " từ.");
     if (LRN.id !== "bw" && role === 2 && !VL.every(x => x && x.upgrade)) W.push("Tuần ôn chỉ gồm từ nâng cấp: mỗi từ cần upgrade:true.");
     const hay = textOf([j.sessions, j.challenges], []).join(" \n ");
     const low = VL.filter(x => x && isStr(x.en) && (hay.match(new RegExp(vRegex(x.en).source, "gi")) || []).length < 2).map(x => x.en);
