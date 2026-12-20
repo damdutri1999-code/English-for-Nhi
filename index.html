@@ -1312,6 +1312,7 @@ html[data-fx] .nspin{animation:dnSpin .8s cubic-bezier(.3,1.4,.5,1) both}
 .gvfig{margin:0; text-align:center} .gvfig img{display:block; width:100%; max-height:210px; object-fit:contain; border-radius:14px; background:#fff; border:2px solid var(--line)} .gvbt .gvfig img{max-height:120px}
 .gvfl{font-weight:800; margin-top:4px} .gvcr{display:block; color:var(--ink2); font-size:.68rem; opacity:.8}
 @media (max-width:520px){.gvimgs.n3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tstart{text-align:center}.tintro{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:5}.tq{margin-top:12px}.tqh{display:flex;gap:10px;align-items:flex-start}.tnum{flex:none;min-width:30px;height:30px;border-radius:50%;background:var(--p100);border:2px solid var(--p200);display:inline-flex;align-items:center;justify-content:center;font-weight:800}.tctx{background:var(--p50,#fafafa);border-left:4px solid var(--p200);padding:8px 12px;margin:8px 0;border-radius:8px}.troline{min-height:48px;display:flex;flex-wrap:wrap;gap:6px;padding:8px;border:2px dashed var(--p200);border-radius:12px;margin:8px 0}.tsub{text-align:center;margin:18px 0 90px}.tres{padding-bottom:20px}.tres{text-align:center}.tpct{font-size:56px;font-weight:900;line-height:1.1}.tres.pass{border:3px solid currentColor}.tres.fail{border:3px dashed currentColor}.tmsg{font-weight:700;margin:4px 0}.twrap{overflow-x:auto}.ttab{width:100%;border-collapse:collapse;font-size:14px}.ttab th,.ttab td{border-bottom:1px solid #ddd;padding:8px;text-align:left;vertical-align:top}.ttab tr.bad td{background:rgba(214,60,60,.16)}.ttab tr.ok td{background:rgba(46,160,80,.14)}.ttab th,.ttab td{color:inherit}.tmark{display:inline-block;padding:0 6px;border-radius:6px;border:2px solid currentColor;font-size:12px}.ttab tr.bad .tmark{border-style:double;border-width:4px;text-decoration:underline;font-weight:900}
 </style>
 </head>
 <body>
@@ -1757,7 +1758,7 @@ const wLbl = n => IS_BW ? ((n - 1) % 3 + 1) : n;                               /
 const wTxt = n => IS_BW ? "Tuần " + wLbl(n) + " / 3" : "Tuần " + n;
 const wFull = n => IS_BW ? "Sách " + Math.ceil(n / 3) + " · Tuần " + wLbl(n) : "Tuần " + n;
 const bookInfo = b => BW_BOOKS.find(x => x.id === b);
-const KIND = { new:"Bài mới", review:"Ôn và đọc trước", week:"Ôn cả tuần" };
+const KIND = { new:"Bài mới", review:"Ôn và đọc trước", week:"Ôn cả tuần", test:"Kiểm tra" };
 let WEEK1 = null;   // dựng ở phần "chưa có bài" bên dưới
 const SET = {};
 
@@ -1810,7 +1811,7 @@ const DEFAULT_KIND = ["new","review","new","review","new","week"];
   WEEKS[1] = WEEK1; STUB_LESSONS = Object.assign({}, LESSONS);
 }
 const STEP_DEF = { sets:{icon:"✏️",title:"Luyện tập"}, read:{icon:"📖",title:"Đọc"}, listen:{icon:"🎧",title:"Nghe"},
-  notice:{icon:"🔍",title:"Tìm ngữ pháp"}, output:{icon:"🌷",title:"Tự viết"}, report:{icon:"📊",title:"Báo cáo tuần"}, bookread:{icon:"📚",title:"Đọc sách"} };
+  notice:{icon:"🔍",title:"Tìm ngữ pháp"}, output:{icon:"🌷",title:"Tự viết"}, report:{icon:"📊",title:"Báo cáo tuần"}, test:{icon:"📝",title:"Kiểm tra"}, bookread:{icon:"📚",title:"Đọc sách"} };
 const EST_SEC = { mcq:25, transmc:30, truefalse:15, oddone:20, match:12, listenpick:30, dictation:60, dialogue:30, gap:25, form:30, cloze:30, reorder:40, fix:45, transform:60, translate:70, answer:70, shadow:40, tap:25, multi:35, inline:35, seqlisten:70 };
 // WEEKS ở trên; số tuần -> {id,title,grammar,subs,sessions}
 const CH = {};         // id buổi -> challenge
@@ -2041,6 +2042,28 @@ function validateWeek(j){
       const sw = w + " bước " + (si+1) + (st && st.type ? " (" + st.type + ")" : "");
       if (!st || !STEP_DEF[st.type]){ E.push(sw + ": type phải là " + Object.keys(STEP_DEF).join(", ") + "."); return; }
       const key = st.key || (st.type + si); if (keys.has(key)) E.push(sw + ": key \"" + key + "\" bị trùng trong buổi."); keys.add(key);
+      if (st.type === "test"){
+        const ss = st.sets;
+        if (!Array.isArray(ss) || !ss.length){ E.push(sw + ": bài kiểm tra cần sets (3 bộ đề A, B, C)."); return; }
+        if (ss.length !== 3) W.push(sw + ": nên có đúng 3 bộ đề (A, B, C) để làm lại không trùng.");
+        if (st.pass != null && !(Number.isInteger(st.pass) && st.pass >= 50 && st.pass <= 100)) E.push(sw + ": pass phải là số nguyên từ 50 đến 100.");
+        const sizes = ss.map(x => (x && x.items || []).length);
+        if (new Set(sizes).size > 1) W.push(sw + ": các bộ đề nên có cùng số câu (" + sizes.join(", ") + ").");
+        const ids = new Set();
+        ss.forEach((x, xi) => { const sx = sw + " bộ " + (xi + 1);
+          if (!x || !isStr(x.id)) E.push(sx + ": thiếu id (A, B hoặc C)."); else { if (ids.has(x.id)) E.push(sx + ": id \"" + x.id + "\" bị trùng."); ids.add(x.id); }
+          if (!x || !Array.isArray(x.items) || x.items.length < 10) { E.push(sx + ": cần ít nhất 10 câu."); return; }
+          x.items.forEach((it, ii) => { const sj = sx + " câu " + (ii + 1), t = it && it.type || "mcq";
+            if (!it || !["mcq","tf","gap","reorder","listen"].includes(t)){ E.push(sj + ": type chỉ là mcq, tf, gap, reorder hoặc listen (chỉ dạng câu đóng chấm tự động)."); return; }
+            if (!isStr(it.why)) E.push(sj + ": thiếu why (lý do, hiện ở bảng đối chiếu).");
+            if (t !== "reorder" && !isStr(it.q) && t !== "listen") E.push(sj + ": thiếu q.");
+            if (t === "tf"){ if (typeof it.answer !== "boolean") E.push(sj + ": tf cần answer true hoặc false."); }
+            else if (t === "reorder"){ if (!Array.isArray(it.words) || it.words.length < 3 || !isStr(it.answer)) E.push(sj + ": reorder cần words (>= 3) và answer."); else if (norm(it.words.join(" ")) !== norm(it.answer)) E.push(sj + ": reorder: words ghép lại phải đúng bằng answer (chỉ khác thứ tự)."); }
+            else { if (!Array.isArray(it.options) || it.options.length < 2 || it.options.length > 5) E.push(sj + ": options cần 2 đến 5 lựa chọn."); else { const ai = typeof it.answer === "number" ? it.answer : optIndex(it.options, it.answer); if (!(ai >= 0 && ai < it.options.length)) E.push(sj + ": answer không nằm trong options."); if (new Set(it.options.map(o => String(o).trim().toLowerCase())).size !== it.options.length) E.push(sj + ": options bị trùng."); }
+              if (t === "gap" && !/___/.test(it.q || "")) E.push(sj + ": gap cần chỗ trống ___ trong q."); if (t === "listen" && !isStr(it.say)) E.push(sj + ": listen cần say (câu được đọc)."); }
+            const tx = JSON.stringify(it); if (/\|\|/.test(tx) && LRN.id !== "dan") W.push(sj + ": có \" || \" nhưng chỉ Danny dùng dạng song ngữ."); }); });
+        return;
+      }
       if (st.type === "read"){
         if (!isStr(st.heading)) E.push(sw + ": thiếu heading."); if (!Array.isArray(st.text) || !st.text.length || !st.text.every(isStr)) E.push(sw + ": text phải là mảng các đoạn.");
         if (st.textVi !== undefined){ if (!Array.isArray(st.textVi) || !st.textVi.every(isStr) || (Array.isArray(st.text) && st.textVi.length !== st.text.length)) E.push(sw + ": textVi (bản dịch tiếng Việt) phải là mảng chuỗi, MỖI ĐOẠN text có đúng một đoạn dịch cùng thứ tự (cùng số đoạn)."); }
@@ -3689,6 +3712,87 @@ function bookreadStep(step, ctx){
     h("a",{class:"small",href:"#/vocab/mine",style:"display:inline-block;margin-top:8px"},"📒 Thêm từ lạ vào Từ của "+MY_NAME()));
 }
 const sessDone = ctx => { const s = S.sessions[ctx.sessionId]; return !!(s && s.steps && s.steps.bookread); };
+
+/* =====================================================================
+   BÀI KIỂM TRA CÓ ĐIỂM: câu đóng, mỗi câu chọn một lần, nộp bài mới biết kết quả
+   step: { type:"test", pass:80, sets:[ {id:"A", items:[...]}, {id:"B"...}, {id:"C"...} ] }
+   item: mcq {q, options, answer}, tf {q, answer:true/false}, gap {q có ___, options, answer},
+         reorder {words, answer}, listen {say, q, options, answer}; chung: why, ctx (đoạn văn tùy chọn)
+   ===================================================================== */
+const TKEY = (ctx, step) => ctx.sessionId + "." + step.key;
+function testNorm(it){
+  const o = Object.assign({}, it), t = o.type || "mcq";
+  if (t === "tf"){ o.options = [TX("Đúng","True","對"), TX("Sai","False","錯")]; o.ans = (o.answer === true || /^(true|đúng|dung)$/i.test(String(o.answer))) ? 0 : 1; o.noShuffle = true; }
+  else if (t === "reorder"){ o.ans = String(o.answer); }
+  else { const opts = o.options || []; o.ans = typeof o.answer === "number" ? o.answer : optIndex(opts, o.answer); }
+  o.kind = t; return o;
+}
+function testPick(set, hist){
+  const sets = set.filter(x => x && Array.isArray(x.items) && x.items.length); if (!sets.length) return null;
+  const cnt = x => hist.filter(a => a.set === x.id).length, last = hist.length ? hist[hist.length - 1].set : null;
+  let pool = sets.filter(x => x.id !== last); if (!pool.length) pool = sets;
+  const min = Math.min(...pool.map(cnt)); pool = pool.filter(x => cnt(x) === min);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+function testStep(step, ctx){
+  const key = TKEY(ctx, step), pass = step.pass || 80, host = h("div"), T = () => ((S.tests || (S.tests = {}))[key] || (S.tests[key] = { tries:[] }));
+  function intro(){
+    const rec = T(), last = rec.tries[rec.tries.length - 1], sets = step.sets || [];
+    const first = sets[0] && sets[0].items ? sets[0].items.length : 0;
+    host.replaceChildren(h("div",{class:"card tstart"}, mascot("happy"), h("h2",null, step.heading || TX("Bài kiểm tra","Test","測驗")),
+      h("div",{class:"chips",style:"justify-content:center;margin:8px 0"}, h("span",{class:"pill"}, first + " " + TX("câu","questions","題")), h("span",{class:"pill"}, TX("Đạt từ "+pass+"%","Pass mark "+pass+"%","及格 "+pass+"%")), h("span",{class:"pill"}, TX("Mỗi câu chọn một lần","One try per question","每題只能作答一次"))),
+      h("p",{class:"muted"}, TX("Làm hết các câu rồi bấm Nộp bài. Web chỉ cho biết đúng sai sau khi nộp. Bạn được làm lại bao nhiêu lần cũng được, mỗi lần là một bộ đề khác.","Answer all questions, then press Submit. You will see the results only after submitting. You can retake as many times as you like, each time with a different set.","全部作答後按「交卷」。交卷後才會顯示對錯。可以重考，每次都是不同的題組。")),
+      last ? h("p",{class:"small"}, TX("Lần gần nhất: ","Last try: ","上一次：") + last.pct + "%" + (rec.best != null ? TX(". Cao nhất: ",". Best: ","。最高：") + rec.best + "%" : "")) : null,
+      h("button",{class:"btn",type:"button",onClick:() => start()}, last ? TX("Làm lại với bộ đề mới","Retake with a new set","用新題組重考") : TX("Bắt đầu làm bài","Start","開始作答"))));
+  }
+  function start(){
+    const rec = T(), set = testPick(step.sets || [], rec.tries); if (!set){ host.replaceChildren(h("div",{class:"card"}, "Chưa có đề.")); return; }
+    const items = set.items.map(testNorm), n = items.length, got = Array(n).fill(null), nodes = [];
+    const cnt = h("span",{class:"tcount"}, "0/" + n), submit = h("button",{class:"btn",type:"button",disabled:true}, TX("Nộp bài","Submit","交卷"));
+    const upd = () => { const c = got.filter(x => x != null).length; cnt.textContent = c + "/" + n; submit.disabled = c < n; };
+    items.forEach((it, i) => {
+      const k = it.kind, num = h("span",{class:"tnum"}, String(i + 1));
+      let body;
+      if (k === "reorder"){
+        const words = shuffle(it.words.map((w, j) => ({ w, j }))), picked = [], line = h("div",{class:"troline"}), bank = h("div",{class:"bank"});
+        const draw = () => { line.replaceChildren(...(picked.length ? picked.map((p, pi) => h("button",{class:"chip on",type:"button",onClick:() => { picked.splice(pi, 1); draw(); }}, p.w)) : [h("span",{class:"muted small"}, TX("Chạm các từ bên dưới theo thứ tự","Tap the words below in order","依序點選下方單字"))]));
+          bank.replaceChildren(...words.map(x => h("button",{class:"chip"+(picked.includes(x) ? " used" : ""),type:"button",disabled:picked.includes(x),onClick:() => { picked.push(x); draw(); }}, x.w)));
+          got[i] = picked.length === words.length ? picked.map(p => p.w).join(" ") : null; upd(); };
+        draw(); body = [line, bank];
+      } else {
+        const order = it.noShuffle ? it.options.map((_, j) => j) : shuffle(it.options.map((_, j) => j)), btns = [];
+        const lis = k === "listen" ? h("div",{class:"row abtns"}, h("button",{class:"btn soft",type:"button",onClick:() => { S.stats.plays++; playAudio({text:it.say, rate:1}); }}, "#i:speaker", " " + TX("Nghe","Listen","聽")), h("button",{class:"btn soft",type:"button",onClick:() => playAudio({text:it.say, rate:.75})}, TX("Chậm","Slow","慢速"))) : null;
+        const opts = h("div",{class:"opts"+(it.options.every(o => String(o).length <= 34) ? " row" : ""),style:"--n:"+Math.min(it.options.length, 4)}, order.map(oi => { const b = h("button",{class:"opt",type:"button",onClick:() => { got[i] = oi; btns.forEach(x => x.classList.toggle("sel", x === b)); upd(); }}, it.options[oi]); btns.push(b); return b; }));
+        body = [lis, opts];
+      }
+      nodes.push(h("div",{class:"q tq"}, h("div",{class:"tqh"}, num, it.q ? h("p",{class:"qtext"}, it.q) : null), it.ctx ? h("div",{class:"tctx"}, it.ctx) : null, ...body));
+    });
+    submit.addEventListener("click", () => finishTest(rec, set, items, got));
+    host.replaceChildren(h("div",{class:"card tintro"}, h("b",null, (step.heading || TX("Bài kiểm tra","Test","測驗"))), h("span",{class:"small muted"}, " · " + TX("Bộ đề "+set.id,"Set "+set.id,"題組 "+set.id)), h("span",{style:"margin-left:auto"}, cnt)), ...nodes, h("div",{class:"tsub"}, submit));
+    window.scrollTo(0, 0);
+  }
+  function finishTest(rec, set, items, got){
+    const rows = items.map((it, i) => { const g = got[i], k = it.kind;
+      const chosen = k === "reorder" ? g : it.options[g], right = k === "reorder" ? it.ans : it.options[it.ans];
+      const ok = k === "reorder" ? same(it.ans, g) : g === it.ans;
+      return { i, q:it.q || (k === "reorder" ? TX("Xếp thành câu","Put in order","排成句子") : ""), chosen, right: k === "reorder" ? it.answer : right, why:it.why || "", ok, kind:k }; });
+    const okN = rows.filter(r => r.ok).length, pct = Math.round(okN / rows.length * 100), passed = pct >= pass;
+    rec.tries.push({ set:set.id, pct, right:okN, n:rows.length, at:dkey(new Date()) }); rec.tries = rec.tries.slice(-30);
+    rec.best = Math.max(rec.best || 0, pct); if (passed) rec.passed = true; save();
+    recordResult({ type:"mcq", key:key + "|" + set.id, items:rows.map(r => ({})) }, rows.map(r => ({ ok:r.ok, prompt:r.q, correct:String(r.right), why:r.why })));
+    if (passed){ SFX.ok(); ctx.done(); } else SFX.bad();
+    const head = h("div",{class:"card tres "+(passed ? "pass" : "fail")}, mascot(passed ? "cheer" : "happy"),
+      h("div",{class:"tpct"}, pct + "%"), h("div",{class:"tmsg"}, passed ? TX("Đạt rồi, giỏi lắm!","Passed, great job!","通過了，太棒了！") : TX("Chưa đạt ("+pass+"% mới đạt). Xem bảng bên dưới rồi làm lại bộ đề mới nhé.","Not passed yet ("+pass+"% needed). Review the table below, then try a new set.","還沒通過（需要 "+pass+"%）。看看下面的表格，再用新題組重考。")),
+      h("div",{class:"muted small"}, okN + " / " + rows.length + " " + TX("câu đúng","correct","題答對") + " · " + TX("Bộ đề "+set.id,"Set "+set.id,"題組 "+set.id)),
+      h("div",{class:"row",style:"justify-content:center;margin-top:12px"}, h("button",{class:"btn"+(passed ? " soft" : ""),type:"button",onClick:() => start()}, TX("Làm lại với bộ đề mới","Retake with a new set","用新題組重考"))));
+    const tbl = h("div",{class:"twrap"}, h("table",{class:"ttab"}, h("thead",null, h("tr",null, ["#", TX("Câu hỏi","Question","題目"), TX("Bạn chọn","Your answer","你的答案"), TX("Đáp án đúng","Correct answer","正確答案"), TX("Lý do","Reason","原因")].map(x => h("th",null,x)))),
+      h("tbody",null, rows.map(r => h("tr",{class:r.ok ? "ok" : "bad"}, h("td",null, String(r.i + 1) + " ", h("b",{class:"tmark"}, r.ok ? TX("Đúng","Right","對") : TX("Sai","Wrong","錯"))), h("td",null, r.q), h("td",null, r.chosen == null ? "-" : String(r.chosen)), h("td",null, h("b",null, String(r.right))), h("td",{class:"small"}, r.why))))));
+    host.replaceChildren(head, h("div",{class:"card"}, h("h3",{style:"margin-top:0"}, TX("Bảng đối chiếu","Review table","對照表")), tbl));
+    window.scrollTo(0, 0);
+  }
+  intro();
+  return host;
+}
 function reportStep(step, ctx){ ctx.done(); return h("div",null, reportEl()); }
 
 /* =====================================================================
@@ -3768,7 +3872,7 @@ function lessonView(id, idx){
   const sess = ensureSession(id); activeLesson = id; dichBackfill(lesson, sess);
   const steps = lesson.steps; idx = Math.max(0, Math.min(steps.length-1, isNaN(idx) ? 0 : idx));
   const step = steps[idx], last = idx === steps.length-1;
-  const ck = id + "/" + idx, cachable = step.mode !== "speak" && !["bookread","report"].includes(step.type), hit = cachable ? STEPCACHE[ck] : null;
+  const ck = id + "/" + idx, cachable = step.mode !== "speak" && !["bookread","report","test"].includes(step.type), hit = cachable ? STEPCACHE[ck] : null;
   if (hit){ Object.assign(PG, hit.pg || { on:true }); pgOwner = hit; if (hit.root.__resume) hit.root.__resume(); setTimeout(pgDraw, 0); return hit.root; }
   const go = i => { location.hash = "#/lesson/"+id+"/"+i; };
   const nav = h("div",{class:"steps"}), next = h("button",{class:"btn",type:"button"});
@@ -3785,7 +3889,7 @@ function lessonView(id, idx){
   Object.assign(PG, { on:true, base:steps.filter((s, i) => i !== idx && sess.steps[s.key]).length / steps.length, span:1 / steps.length, label:"Bước " + (idx+1) + "/" + steps.length, stepDone:() => !!sess.steps[step.key] });
   const ctx = { sessionId:id, done(){ if (!sess.steps[step.key]){ sess.steps[step.key] = true; save(); } refresh(); } };
   next.addEventListener("click", () => { if (last){ finish(id); } else go(idx+1); });
-  const body = { sets:setsStep, read:readStep, listen:listenStep, notice:noticeStep, output:outputStep, report:reportStep, bookread:bookreadStep, dich:dichStep }[step.type](step, ctx);
+  const body = { sets:setsStep, read:readStep, listen:listenStep, notice:noticeStep, output:outputStep, report:reportStep, bookread:bookreadStep, dich:dichStep, test:testStep }[step.type](step, ctx);
   refresh();
   const root = h("div",null,
     h("div",{class:"lstick"}, h("div",{class:"lhead"}, h("a",{class:"back",href:WKH(),"aria-label":"Quay lại"},"←"), h("div",{class:"grow"}, h("h1",null,meta.title), h("div",{class:"small muted"}, meta.day+", "+KIND[meta.kind])),
