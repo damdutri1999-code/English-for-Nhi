@@ -1302,6 +1302,9 @@ html[data-fx] .nspin{animation:dnSpin .8s cubic-bezier(.3,1.4,.5,1) both}
 .gvcap.on{padding:12px 14px; background:var(--p100,#ffe3ec); border:2px solid var(--line); border-radius:16px; font-size:1.1rem}
 .gvcl{flex:none; font-size:.75rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; background:var(--p300,#e58aa8); color:#fff; border-radius:999px; padding:2px 10px; margin-top:2px} .gvct{min-width:0}
 .gvvn{margin:10px 0; padding:10px 12px; border-radius:12px; background:#fff6dd; border:2px solid #f0d58a; font-weight:700; font-size:.92rem}
+.gvnote{margin:10px 0 2px; padding:10px 14px; border-radius:14px; background:#eef6ff; border:2px solid #b9d7f2; font-weight:700; color:var(--ink)}
+.gvthink{display:flex; gap:8px; align-items:center; justify-content:center; height:40px} .gvthink i{width:10px; height:10px; border-radius:50%; background:var(--p300,#e58aa8); animation:gvdot 1.2s infinite ease-in-out} .gvthink i:nth-child(2){animation-delay:.2s} .gvthink i:nth-child(3){animation-delay:.4s}
+@keyframes gvdot{0%,80%,100%{opacity:.25; transform:scale(.7)}40%{opacity:1; transform:scale(1.1)}}
 </style>
 </head>
 <body>
@@ -5079,7 +5082,7 @@ function gramView(arg){
 function gvIntro(root, V, wk){
   const ws = gvWeeks().filter(x => x !== wk), d = (S.gv || {})[wk], steps = [["context","Xem ví dụ","See examples","看例句"],["elicit","Tự để ý","Notice","自己觀察"],["rule","Rút ra cấu trúc","Build the rule","整理句型"],["transform","Xem câu biến đổi","See the change","看句子變化"],["practice","Luyện ngay","Practice now","馬上練習"],["recap","Ôn lại","Recap","回顧"]];
   const voiceNote = h("div",{class:"gvvn",hidden:true}); const chkV = () => { let ok = !!gvVoice(); try { if (!("speechSynthesis" in window)) ok = false; } catch(e){}
-    voiceNote.hidden = ok; voiceNote.textContent = ok ? "" : TX("Máy này chưa có giọng đọc tiếng Việt nên lời giảng chỉ hiện bằng chữ. Hãy mở video trên Chrome, Edge, Safari hoặc điện thoại có cài giọng tiếng Việt để nghe lời giảng.","This device has no Chinese (Mandarin) voice, so the lesson shows as text only. Open the video in Chrome, Edge or Safari with a Mandarin voice installed.","這台裝置沒有國語語音，講解只會顯示文字。請用已安裝國語語音的 Chrome、Edge 或 Safari 開啟。"); };
+    voiceNote.hidden = ok; voiceNote.textContent = ok ? "" : TX("Máy này chưa có giọng đọc tiếng Việt nên sẽ không nghe được lời giảng. Bật nút CC để xem phụ đề, hoặc mở video trên Chrome, Edge, Safari hoặc điện thoại có cài giọng tiếng Việt để nghe lời giảng.","This device has no Chinese (Mandarin) voice, so you will not hear the narration. Turn on CC for subtitles, or open the video in Chrome, Edge or Safari with a Mandarin voice installed.","這台裝置沒有國語語音，聽不到講解。可開啟 CC 字幕，或用已安裝國語語音的 Chrome、Edge 或 Safari 開啟。"); };
   chkV(); try { speechSynthesis.addEventListener("voiceschanged", chkV); } catch(e){}
   const start = h("button",{class:"btn block",type:"button"}, d ? TX("Xem lại video","Watch again","再看一次") : TX("Bắt đầu học","Start","開始學習"));
   start.addEventListener("click", () => { GA.init(); gvPlay(root, V, wk); });
@@ -5093,19 +5096,24 @@ function gvIntro(root, V, wk){
 }
 function gvPlay(root, V, wk){
   const sc = V.scenes; let si = 0, tok = 0, paused = false; const sco = { r:0, t:0 };
-  const snd = { music:GA.get(GA.KM), voice:GA.get(GA.KN) };
+  const snd = { music:GA.get(GA.KM), voice:GA.get(GA.KN), subs:(() => { try { return localStorage.getItem("a1-gv-subs") === "1"; } catch(e){ return false; } })() };
   const segs = sc.map(() => h("i",null)), cap = h("div",{class:"gvcap"}), stage = h("div",{class:"gvstage"}), fb = h("div",{class:"gvfb",hidden:true}), ctl = h("div",{class:"gvctl"});
   const ib = (t, aria, fn, on) => { const b = h("button",{class:"gvib"+(on ? " on" : ""),type:"button","aria-label":aria,title:aria,onClick:fn}, t); return b; };
   const bPause = ib("II", TX("Tạm dừng","Pause","暫停"), () => { paused = !paused; bPause.textContent = paused ? "▶" : "II"; try { paused ? speechSynthesis.pause() : speechSynthesis.resume(); } catch(e){} });
   const bRe = ib("↻", TX("Xem lại cảnh này","Replay this scene","重播這一幕"), () => run(si));
   const bMus = ib("♪", TX("Nhạc nền","Music","背景音樂"), () => { snd.music = !snd.music; GA.set(GA.KM, snd.music); bMus.classList.toggle("on", snd.music); GA.music(snd.music); }, snd.music);
-  const bVoi = ib("♫", TX("Lời giảng bằng giọng nói","Spoken lesson","語音講解"), () => { snd.voice = !snd.voice; GA.set(GA.KN, snd.voice); bVoi.classList.toggle("on", snd.voice); if (!snd.voice) stopAudio(); }, snd.voice);
+  const bVoi = ib("♫", TX("Giọng giảng","Narration voice","講解語音"), () => { snd.voice = !snd.voice; GA.set(GA.KN, snd.voice); bVoi.classList.toggle("on", snd.voice); if (!snd.voice) stopAudio(); }, snd.voice);
+  const bSub = ib("CC", TX("Phụ đề lời giảng","Subtitles","字幕"), () => { snd.subs = !snd.subs; try { localStorage.setItem("a1-gv-subs", snd.subs ? "1" : "0"); } catch(e){} bSub.classList.toggle("on", snd.subs); if (!snd.subs) setCap(""); }, snd.subs);
   const bX = h("a",{class:"gvib",href:"#/home","aria-label":TX("Thoát","Exit","離開")}, "✕");
-  const hud = h("div",{class:"gvhud"}, h("div",{class:"gvseg"}, segs), h("div",{class:"gvbtns"}, bPause, bRe, bMus, bVoi, bX));
+  const hud = h("div",{class:"gvhud"}, h("div",{class:"gvseg"}, segs), h("div",{class:"gvbtns"}, bPause, bRe, bMus, bVoi, bSub, bX));
   root.replaceChildren(h("div",{class:"gvframe"}, hud, stage, cap, fb, ctl)); GA.music(snd.music);
   const alive = T => T === tok;
   const sleep = (T, ms) => new Promise(res => { let left = ms; const st = () => { if (!alive(T)) return res(false); if (paused){ setTimeout(st, 150); return; } left -= 80; if (left <= 0) return res(true); setTimeout(st, 80); }; st(); });
-  const setCap = t => { cap.replaceChildren(...(t ? [h("span",{class:"gvcl"}, TX("Lời giảng","Teacher","講解")), h("span",{class:"gvct"}, t)] : [])); cap.classList.toggle("on", !!t); };
+  const setCap = t => { const on = !!t && snd.subs; cap.replaceChildren(...(on ? [h("span",{class:"gvcl"}, TX("Phụ đề","Subtitles","字幕")), h("span",{class:"gvct"}, t)] : [])); cap.classList.toggle("on", on); };
+  const think = (T, sec) => { const el = h("div",{class:"gvthink"}, h("i",null), h("i",null), h("i",null)); ctl.replaceChildren(el); return sleep(T, Math.max(1, Math.min(10, sec)) * 1000).then(ok => { if (ctl.contains(el)) ctl.replaceChildren(); return ok; }); };
+  /* kịch bản giảng: mảng lời giảng L1 (đọc thành tiếng, KHÔNG hiện lên màn hình trừ khi bật phụ đề) và {"pause":giây} là khoảng lặng để người học suy nghĩ */
+  const narr = async (T, list) => { for (const o of (Array.isArray(list) ? list : list ? [list] : [])){ if (o && typeof o === "object" && o.pause != null){ if (!(await think(T, +o.pause || 3))) return false; continue; } const t = gl(o); if (!t) continue; if (!(await sayL1(T, t))) return false; } setCap(""); return alive(T); };
+  const note = t => t ? h("div",{class:"gvnote"}, t) : null;
   const l1v = gvVoice;
   const sayL1 = (T, text) => { setCap(text); if (!text) return Promise.resolve(alive(T)); const dwell = Math.max(1300, text.length * (DAN ? 240 : 62)), v = snd.voice ? l1v() : null;
     if (!v) return sleep(T, dwell);
@@ -5122,11 +5130,11 @@ function gvPlay(root, V, wk){
   const first = (ok) => { sco.t++; if (ok) sco.r++; };
 
   async function sContext(T, s){ const board = h("div",{class:"gvboard"}); stage.replaceChildren(title(s), board);
-    if (s.line && !(await sayL1(T, gl(s.line)))) return; const who = {}; let k = 0;
+    if (!(await narr(T, s.script))) return; const who = {}; let k = 0;
     for (const b of s.beats || []){ const nm = b.who || "", side = nm ? (who[nm] == null ? (who[nm] = k++ % 2) : who[nm]) : 0;
       board.append(h("div",{class:"gvbub s"+side}, nm ? h("span",{class:"gvav"}, nm.charAt(0)) : null, h("div",{class:"gvbt"}, nm ? h("small",{class:"gvwho"}, nm) : null, h("b",null, b.en), gl(b) !== b.en ? h("small",null, gl(b)) : null)));
       GA.pop(); board.lastChild.scrollIntoView({block:"nearest",behavior:"smooth"}); if (!(await sayEn(T, b.en)) || !(await sleep(T, 450))) return; }
-    if (s.after && !(await sayL1(T, gl(s.after)))) return; await nextBtn(T); }
+    if (!(await narr(T, s.scriptAfter))) return; await nextBtn(T); }
 
   async function sElicit(T, s){ const targets = new Set((s.pick || []).map(x => x.toLowerCase())); let found = 0, need = 0, miss = 0, fin = false;
     const lines = (s.sentences || [s.sentence]).filter(Boolean), board = h("div",{class:"gvboard tok"}), hint = h("div",{class:"gvhint",hidden:true});
@@ -5134,34 +5142,34 @@ function gvPlay(root, V, wk){
       const b = h("button",{class:"gvw",type:"button"}, w); b.addEventListener("click", () => { if (fin || b.classList.contains("ok")) return; if (isT){ b.classList.add("ok"); found++; flash(true, ""); GA.ok(); if (found === need) fin = true; } else { shake(b); GA.bad(); if (++miss >= 2 && s.hint){ hint.hidden = false; hint.textContent = gl(s.hint); } } });
       row.append(b, " "); }); board.append(row); });
     stage.replaceChildren(title(s), h("p",{class:"gvq"}, gl(s.prompt)), board, hint);
-    if (!(await sayL1(T, gl(s.prompt)))) return;
+    if (!(await narr(T, s.script))) return;
     while (!fin){ if (!alive(T)) return; await sleep(T, 150); }
-    first(miss === 0); if (s.found && !(await sayL1(T, gl(s.found)))) return; await nextBtn(T); }
+    first(miss === 0); if (s.found) stage.append(note(gl(s.found))); if (!(await narr(T, s.scriptAfter))) return; await nextBtn(T); }
 
   async function sCcq(T, s){ let tries = 0, ok = false; const opts = h("div",{class:"gvopts"});
     (s.options || []).forEach((o, i) => { const b = h("button",{class:"gvopt",type:"button"}, gl(o)); b.addEventListener("click", () => { if (ok) return; if (i === s.answer){ ok = true; b.classList.add("ok"); first(tries === 0); flash(true, gl(s.why) || "✓"); } else { tries++; b.classList.add("bad"); shake(b); flash(false, gl(s.retry) || TX("Chưa đúng, nghĩ lại nhé.","Not quite, think again.","還不對，再想想。")); } }); opts.append(b); });
     stage.replaceChildren(title(s), s.en ? h("div",{class:"gvsent"}, marks(s.en)) : null, h("p",{class:"gvq"}, gl(s.q)), opts);
-    if (s.en) await sayEn(T, clean(s.en)); if (!(await sayL1(T, gl(s.q)))) return;
-    while (!ok){ if (!alive(T)) return; await sleep(T, 150); } if (s.why && !(await sayL1(T, gl(s.why)))) return; fb.hidden = true; await nextBtn(T); }
+    if (s.en) await sayEn(T, clean(s.en)); if (!(await narr(T, s.script))) return;
+    while (!ok){ if (!alive(T)) return; await sleep(T, 150); } if (!(await narr(T, s.scriptAfter))) return; fb.hidden = true; await nextBtn(T); }
 
   async function sRule(T, s){ const opts = s.options || ["am","is","are"], rows = h("div",{class:"gvrules"}); let left = (s.slots || []).length, miss = 0;
     (s.slots || []).forEach(sl => { const slot = h("span",{class:"gvslot"}, "?"), bs = h("span",{class:"gvchoices"});
       opts.forEach(o => { const b = h("button",{class:"gvopt sm",type:"button"}, o); b.addEventListener("click", () => { if (slot.classList.contains("ok")) return; if (o === sl.fill){ slot.textContent = o; slot.classList.add("ok"); bs.hidden = true; GA.ok(); left--; } else { shake(b); GA.bad(); miss++; } }); bs.append(b); });
       rows.append(h("div",{class:"gvrule"}, h("span",{class:"gvsub"}, sl.who), h("span",{class:"gvplus"},"+"), slot, sl.after ? h("span",{class:"gvaft"}, sl.after) : null, bs)); });
     stage.replaceChildren(title(s), h("p",{class:"gvq"}, gl(s.prompt)), rows);
-    if (!(await sayL1(T, gl(s.prompt)))) return; while (left > 0){ if (!alive(T)) return; await sleep(T, 150); } first(miss === 0);
-    if (s.formula){ stage.append(h("div",{class:"gvformula"}, marks(s.formula))); GA.pop(); } if (s.say && !(await sayL1(T, gl(s.say)))) return; await nextBtn(T); }
+    if (!(await narr(T, s.script))) return; while (left > 0){ if (!alive(T)) return; await sleep(T, 150); } first(miss === 0);
+    if (s.formula){ stage.append(h("div",{class:"gvformula"}, marks(s.formula))); GA.pop(); } if (s.note) stage.append(note(gl(s.note))); if (!(await narr(T, s.scriptAfter))) return; await nextBtn(T); }
 
-  async function sTransform(T, s){ const wrap = h("div",{class:"gvchain"}); stage.replaceChildren(title(s), wrap); if (s.line && !(await sayL1(T, gl(s.line)))) return;
+  async function sTransform(T, s){ const wrap = h("div",{class:"gvchain"}); stage.replaceChildren(title(s), wrap); if (!(await narr(T, s.script))) return;
     for (const c of s.chains || []){ const box = h("div",{class:"gvcbox"}); wrap.append(box); const st = c.steps || [];
       for (let i = 0; i < st.length; i++){ const row = h("div",{class:"gvstep"+(i ? " new" : "")}, i ? h("span",{class:"gvarrow"},"↓") : null, h("div",{class:"gvsent"}, marks(st[i].text))); box.append(row); GA.pop(); row.scrollIntoView({block:"nearest",behavior:"smooth"});
-        if (!(await sayEn(T, clean(st[i].text).replace(/_+/g, "").replace(/\?/g, "")))) return; if (st[i].note && !(await sayL1(T, gl(st[i].note)))) return;
+        if (!(await sayEn(T, clean(st[i].text).replace(/_+/g, "").replace(/\?/g, "")))) return; if (st[i].note) row.append(note(gl(st[i].note))); if (!(await narr(T, st[i].script))) return;
         if (i < st.length - 1 && !(await nextBtn(T, TX("Biến đổi tiếp","Next step","下一步")))) return; }
       if (!(await nextBtn(T))) return; }
   }
 
   async function sPractice(T, s){ const items = s.items || [], head = h("div",{class:"gvprog"}), body = h("div",{class:"gvitem"}); stage.replaceChildren(title(s), head, body);
-    if (s.line && !(await sayL1(T, gl(s.line)))) return; setCap("");
+    if (!(await narr(T, s.script))) return;
     for (let n = 0; n < items.length; n++){ const it = items[n]; head.textContent = (n + 1)+" / "+items.length; let tries = 0, ok = false, ans = "", full = "";
       const q = it.q ? h("p",{class:"gvq"}, gl(it.q)) : null, res = () => { ok = true; };
       const wrong = () => { tries++; GA.bad(); flash(false, tries >= 3 ? "" : tries === 2 && it.hint ? gl(it.hint) : TX("Chưa đúng, thử lại nhé.","Not yet, try again.","還不對，再試一次。")); if (tries >= 3){ ok = true; fb.hidden = false; fb.className = "gvfb bad"; fb.textContent = TX("Đáp án: ","Answer: ","答案：")+it.answer; } };
@@ -5183,10 +5191,10 @@ function gvPlay(root, V, wk){
       if (tries >= 3){ if (!(await nextBtn(T))) return; } else { if (!(await sayEn(T, full || it.answer))) return; if (!(await sleep(T, 500))) return; } fb.hidden = true; }
     await nextBtn(T); }
 
-  async function sRecap(T, s){ const list = h("ul",{class:"gvrecap"}), ex = h("div",{class:"gvex"}); stage.replaceChildren(title(s), list, ex); if (s.line && !(await sayL1(T, gl(s.line)))) return;
-    for (const p of s.points || []){ list.append(h("li",null, marks(gl(p)))); GA.pop(); if (!(await sayL1(T, clean(gl(p))))) return; if (!(await sleep(T, 250))) return; }
+  async function sRecap(T, s){ const list = h("ul",{class:"gvrecap"}), ex = h("div",{class:"gvex"}); stage.replaceChildren(title(s), list, ex); if (!(await narr(T, s.script))) return;
+    for (const p of s.points || []){ list.append(h("li",null, marks(gl(p)))); GA.pop(); if (!(await sleep(T, 700))) return; }
     for (const e of s.examples || []){ ex.append(h("div",{class:"gvsent"}, marks(e))); GA.pop(); if (!(await sayEn(T, clean(e)))) return; if (!(await sleep(T, 250))) return; }
-    setCap(sco.t ? TX("Đúng ngay lần đầu: "+sco.r+" / "+sco.t+" câu","Right the first time: "+sco.r+" / "+sco.t,"第一次就答對："+sco.r+" / "+sco.t+" 題") : "");
+    if (sco.t) stage.append(note(TX("Đúng ngay lần đầu: "+sco.r+" / "+sco.t+" câu","Right the first time: "+sco.r+" / "+sco.t,"第一次就答對："+sco.r+" / "+sco.t+" 題"))); if (!(await narr(T, s.scriptAfter))) return;
     const fin = h("button",{class:"btn gvnext",type:"button"}, TX("Hoàn thành video","Finish","完成影片")); fin.addEventListener("click", () => { (S.gv || (S.gv = {}))[wk] = { at:dkey(new Date()), r:sco.r, t:sco.t }; save(); GA.fanfare(); GA.music(false); stage.replaceChildren(h("div",{class:"gvdone"}, mascot("cheer"), h("h2",null, TX("Giỏi lắm!","Great job!","太棒了！")), h("p",{class:"muted"}, sco.t ? TX("Bạn đúng ngay lần đầu "+sco.r+" / "+sco.t+" câu.","You got "+sco.r+" / "+sco.t+" right first time.","你第一次就答對 "+sco.r+" / "+sco.t+" 題。") : ""), h("a",{class:"btn",href:"#/home"}, TX("Về trang chủ","Back home","回首頁")))); ctl.replaceChildren(); setCap(""); });
     ctl.replaceChildren(fin); }
 

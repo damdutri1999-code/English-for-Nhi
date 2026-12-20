@@ -12,10 +12,6 @@
     "vi": "Anna giới thiệu gia đình",
     "zh": "Anna 介紹她的家人"
    },
-   "line": {
-    "vi": "Hãy nghe Anna nói về gia đình của bạn ấy.",
-    "zh": "請聽 Anna 介紹她的家人。"
-   },
    "beats": [
     {
      "who": "Anna",
@@ -41,6 +37,28 @@
      "vi": "Chúng mình là một gia đình hạnh phúc.",
      "zh": "我們是幸福的一家人。"
     }
+   ],
+   "script": [
+    {
+     "vi": "Chào các bạn. Hôm nay mình bắt đầu bằng một cuộc nói chuyện ngắn. Anna sẽ giới thiệu gia đình của bạn ấy.",
+     "zh": "大家好。今天我們先從一段簡短的對話開始。Anna 要介紹她的家人。"
+    },
+    {
+     "vi": "Các bạn chỉ cần nghe và để ý xem Anna nói gì nhé.",
+     "zh": "請你專心聽，注意 Anna 說了什麼。"
+    },
+    {
+     "pause": 1
+    }
+   ],
+   "scriptAfter": [
+    {
+     "pause": 2
+    },
+    {
+     "vi": "Bạn đã nghe xong rồi. Bây giờ mình cùng nhìn lại các câu này nhé.",
+     "zh": "你聽完了。現在我們一起回頭看看這些句子。"
+    }
    ]
   },
   {
@@ -50,8 +68,8 @@
     "zh": "你發現了什麼？"
    },
    "prompt": {
-    "vi": "Mỗi câu đều có một từ nhỏ đứng ngay sau người được nói tới. Chạm vào các từ đó.",
-    "zh": "每個句子裡，在主詞後面都有一個小字。請點出這些字。"
+    "vi": "Chạm vào từ nhỏ đứng sau chủ ngữ",
+    "zh": "點出主詞後面的小字"
    },
    "sentences": [
     "I am Anna.",
@@ -71,7 +89,29 @@
    "found": {
     "vi": "Đúng rồi. Ba từ này đều có nghĩa là LÀ.",
     "zh": "沒錯，這三個字都是「是」的意思。"
-   }
+   },
+   "script": [
+    {
+     "vi": "Nhìn lại các câu của Anna. Mình hỏi một câu: trong mỗi câu, có từ nhỏ nào cứ xuất hiện đi cùng người được nói tới?",
+     "zh": "看看 Anna 說的句子。我問一個問題：每個句子裡，跟著主詞出現的小字是哪一個？"
+    },
+    {
+     "pause": 4
+    },
+    {
+     "vi": "Hãy chạm vào những từ đó.",
+     "zh": "請點出這些字。"
+    }
+   ],
+   "scriptAfter": [
+    {
+     "vi": "Đúng rồi. Ba từ am, is, are cùng làm một việc. Hãy suy nghĩ một chút: chúng có nghĩa là gì?",
+     "zh": "沒錯。am、is、are 做的是同一件事。想一想，它們是什麼意思？"
+    },
+    {
+     "pause": 3
+    }
+   ]
   },
   {
    "type": "ccq",
@@ -98,7 +138,25 @@
    "why": {
     "vi": "Đúng. Am, is, are nối chủ ngữ với thông tin nói về nó.",
     "zh": "沒錯，am、is、are 把主詞和說明它的資訊連起來。"
-   }
+   },
+   "script": [
+    {
+     "vi": "Mình kiểm tra xem bạn hiểu chưa. Nhìn câu này và nghe câu hỏi.",
+     "zh": "來確認你是不是懂了。看這個句子，聽這個問題。"
+    },
+    {
+     "pause": 3
+    }
+   ],
+   "scriptAfter": [
+    {
+     "vi": "Chính xác. Is không chỉ hành động. Nó cho ta biết người đó là ai.",
+     "zh": "沒錯，is 不是動作，而是告訴我們這個人是誰。"
+    },
+    {
+     "pause": 2
+    }
+   ]
   },
   {
    "type": "rule",
@@ -107,8 +165,8 @@
     "zh": "替每個人選出正確的字"
    },
    "prompt": {
-    "vi": "Ghép chủ ngữ với am, is hay are.",
-    "zh": "把主詞配上 am、is 或 are。"
+    "vi": "Ghép chủ ngữ với am, is hoặc are",
+    "zh": "把主詞配上 am、is 或 are"
    },
    "slots": [
     {
@@ -125,20 +183,34 @@
     }
    ],
    "formula": "Subject + [[am / is / are]] + noun / adjective",
-   "say": {
+   "script": [
+    {
+     "vi": "Bây giờ mình cùng rút ra quy tắc. Với mỗi chủ ngữ, bạn thử chọn từ phù hợp.",
+     "zh": "現在我們一起整理規則。請替每個主詞選出適合的字。"
+    },
+    {
+     "pause": 2
+    }
+   ],
+   "note": {
     "vi": "Mỗi chủ ngữ đi với một từ riêng.",
     "zh": "每個主詞搭配固定的字。"
-   }
+   },
+   "scriptAfter": [
+    {
+     "vi": "Bạn thấy chưa. I đi với am. He, she, it đi với is. You, we, they đi với are. Đây chính là cấu trúc.",
+     "zh": "你看，I 搭配 am，he、she、it 搭配 is，you、we、they 搭配 are。這就是句型。"
+    },
+    {
+     "pause": 3
+    }
+   ]
   },
   {
    "type": "transform",
    "title": {
     "vi": "Từ câu thiếu đến câu đúng",
     "zh": "從缺字到正確的句子"
-   },
-   "line": {
-    "vi": "Nhiều bạn quên từ này. Xem cách sửa nhé.",
-    "zh": "很多人會漏掉這個字，看看怎麼改。"
    },
    "chains": [
     {
@@ -148,23 +220,56 @@
        "note": {
         "vi": "Câu này thiếu một từ.",
         "zh": "這句少了一個字。"
-       }
+       },
+       "script": [
+        {
+         "vi": "Đây là câu thiếu. Bạn thấy thiếu gì không?",
+         "zh": "這是少了字的句子。你看出少了什麼嗎？"
+        },
+        {
+         "pause": 3
+        }
+       ]
       },
       {
        "text": "Anna [[?]] a student.",
        "note": {
         "vi": "Anna là she, nên cần is.",
         "zh": "Anna 是 she，所以要用 is。"
-       }
+       },
+       "script": [
+        {
+         "vi": "Anna là một cô gái, nên mình thay bằng she. Với she, ta cần is.",
+         "zh": "Anna 是女生，所以可以換成 she。she 要搭配 is。"
+        }
+       ]
       },
       {
        "text": "Anna [[is]] a student.",
        "note": {
         "vi": "Xong.",
         "zh": "完成。"
-       }
+       },
+       "script": [
+        {
+         "vi": "Và đây là câu hoàn chỉnh.",
+         "zh": "這就是完整的句子。"
+        },
+        {
+         "pause": 2
+        }
+       ]
       }
      ]
+    }
+   ],
+   "script": [
+    {
+     "vi": "Nhiều bạn hay quên từ này khi nói. Mình sẽ cho bạn xem từng bước để sửa một câu.",
+     "zh": "很多人說話時會漏掉這個字。我帶你一步一步改一個句子。"
+    },
+    {
+     "pause": 2
     }
    ]
   },
@@ -173,10 +278,6 @@
    "title": {
     "vi": "Làm ngay",
     "zh": "馬上練習"
-   },
-   "line": {
-    "vi": "Thử nhé.",
-    "zh": "試試看。"
    },
    "items": [
     {
@@ -230,6 +331,15 @@
      },
      "answer": "They are my parents."
     }
+   ],
+   "script": [
+    {
+     "vi": "Bây giờ đến lượt bạn. Mình luyện ngay để chắc chắn bạn nắm được.",
+     "zh": "現在換你了。我們馬上練習，確認你學會了。"
+    },
+    {
+     "pause": 1
+    }
    ]
   },
   {
@@ -257,10 +367,24 @@
     "She [[is]] a teacher.",
     "We [[are]] a family."
    ],
-   "line": {
-    "vi": "Cùng nhìn lại những gì vừa học nhé.",
-    "zh": "我們一起回顧剛剛學到的內容。"
-   }
+   "script": [
+    {
+     "vi": "Chúng ta đã đi hết bài. Mình cùng điểm lại những điều quan trọng.",
+     "zh": "我們學完了。一起回顧重點。"
+    },
+    {
+     "pause": 1
+    }
+   ],
+   "scriptAfter": [
+    {
+     "vi": "Rất tốt. Hãy thử nói to một câu về gia đình của bạn nhé.",
+     "zh": "很好。試著大聲說一句關於你家人的句子。"
+    },
+    {
+     "pause": 3
+    }
+   ]
   }
  ]
 }

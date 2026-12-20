@@ -22,7 +22,15 @@ def main(p):
         t, w = s.get("type"), "cảnh %d (%s)" % (i + 1, s.get("type"))
         if t not in TYPES: E.append(w + ": loại cảnh lạ"); continue
         if t != "recap" or True: l1(s.get("title"), w + " title")
-        if t in ("context", "transform", "practice", "recap") and not s.get("line"): E.append(w + ": thiếu line (lời giảng mở đầu cảnh, được đọc thành tiếng)")
+        sct = s.get("script")
+        if not isinstance(sct, list) or not [x for x in sct if isinstance(x, dict) and x.get("vi")]: E.append(w + ": thiếu script (kịch bản giảng, mảng lời giảng vi/zh và {pause})")
+        else:
+            for k, x in enumerate(sct):
+                if "pause" in x:
+                    if not isinstance(x["pause"], (int, float)) or not 1 <= x["pause"] <= 10: E.append(w + " script %d: pause phải từ 1 đến 10 giây" % (k + 1))
+                else: l1(x, w + " script %d" % (k + 1))
+        for x in s.get("scriptAfter") or []:
+            if "pause" not in x: l1(x, w + " scriptAfter")
         if t == "context":
             b = s.get("beats") or []
             if not 3 <= len(b) <= 8: E.append(w + ": cần 3 đến 8 beats")
@@ -73,7 +81,10 @@ def main(p):
             if len(s.get("points") or []) < 2: E.append(w + ": cần ít nhất 2 points")
             for k, x in enumerate(s.get("points") or []): l1(x, w + " point %d" % (k + 1))
     for i, s in enumerate(sc):
-        for k in ("line", "prompt", "q", "why", "found", "say", "after"):
+        if not any("pause" in x for x in (s.get("script") or []) + (s.get("scriptAfter") or []) if isinstance(x, dict)) and s.get("type") in ("elicit", "ccq", "rule", "recap"): W.append("cảnh %d (%s): chưa có khoảng lặng {pause} để người học suy nghĩ" % (i + 1, s.get("type")))
+        for ln in [x for x in (s.get("script") or []) + (s.get("scriptAfter") or []) if isinstance(x, dict) and "vi" in x]:
+            if len(ln["vi"].split()) > 45 or len(ln["zh"]) > 70: W.append("cảnh %d: một lượt giảng quá dài, nên chia nhỏ" % (i + 1))
+        for k in ("prompt", "q", "why", "found", "note"):
             o = s.get(k)
             if isinstance(o, dict):
                 n_vi, n_zh = len(o.get("vi", "").split()), len(o.get("zh", ""))
