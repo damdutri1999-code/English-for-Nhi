@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Kiểm tra file video ngữ pháp: python3 validate_gram.py week-N.json  (0 lỗi thì mới giao)."""
+import json, re, sys
+EMO = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF]")
+TYPES = ["context", "elicit", "ccq", "rule", "transform", "practice", "recap"]
+def main(p):
+    E, W = [], []
+    v = json.load(open(p, encoding="utf-8"))
+    def l1(o, where):
+        if not isinstance(o, dict) or not o.get("vi") or not o.get("zh"): E.append(where + ": thiếu vi hoặc zh")
+        elif re.search("[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữự]", o["zh"]): E.append(where + ": zh có chữ Việt")
+    if v.get("schema") != "grammar-video/1": E.append("schema phải là grammar-video/1")
+    if not v.get("point"): E.append("thiếu point")
+    l1(v.get("title"), "title")
+    sc = v.get("scenes") or []
+    kinds = [s.get("type") for s in sc]
+    for need in ["context", "elicit", "rule", "transform", "practice", "recap"]:
+        if need not in kinds: E.append("thiếu cảnh " + need)
+    order = [TYPES.index(k) for k in kinds if k in TYPES]
+    if order != sorted(order): E.append("thứ tự cảnh sai: context, elicit, ccq, rule, transform, practice, recap")
+    for i, s in enumerate(sc):
+        t, w = s.get("type"), "cảnh %d (%s)" % (i + 1, s.get("type"))
+        if t not in TYPES: E.append(w + ": loại cảnh lạ"); continue
+        if t != "recap" or True: l1(s.get("title"), w + " title")
+        if t == "context":
+            b = s.get("beats") or []
+            if not 3 <= len(b) <= 8: E.append(w + ": cần 3 đến 8 beats")
+            for k, x in enumerate(b):
+                if not x.get("en"): E.append(w + " beat %d: thiếu en" % (k + 1))
+                l1(x, w + " beat %d" % (k + 1))
+        if t == "elicit":
+            ss = s.get("sentences") or ([s["sentence"]] if s.get("sentence") else [])
+            txt = " ".join(ss).lower(); pk = s.get("pick") or []
+            if not ss or not pk: E.append(w + ": thiếu sentences hoặc pick")
+            for x in pk:
+                if not re.search(r"\b" + re.escape(x.lower()) + r"\b", txt): E.append(w + ": pick '%s' không có trong sentences" % x)
+            l1(s.get("prompt"), w + " prompt"); l1(s.get("found"), w + " found")
+        if t == "ccq":
+            o = s.get("options") or []
+            if len(o) < 2 or not isinstance(s.get("answer"), int) or s["answer"] >= len(o): E.append(w + ": options hoặc answer sai")
+            l1(s.get("q"), w + " q"); l1(s.get("why"), w + " why")
+            for k, x in enumerate(o): l1(x, w + " option %d" % (k + 1))
+        if t == "rule":
+            op = s.get("options") or ["am", "is", "are"]
+            for k, sl in enumerate(s.get("slots") or []):
+                if sl.get("fill") not in op: E.append(w + " slot %d: fill không nằm trong options" % (k + 1))
+            if not s.get("slots"): E.append(w + ": thiếu slots")
+            if not s.get("formula"): W.append(w + ": nên có formula")
+            l1(s.get("prompt"), w + " prompt")
+        if t == "transform":
+            for k, c in enumerate(s.get("chains") or []):
+                st = c.get("steps") or []
+                if len(st) < 3: E.append(w + " chain %d: cần ít nhất 3 bước" % (k + 1))
+                if st and "?" in st[-1].get("text", ""): E.append(w + " chain %d: bước cuối không được còn dấu ?" % (k + 1))
+                for j, x in enumerate(st):
+                    if not x.get("text"): E.append(w + " chain %d bước %d: thiếu text" % (k + 1, j + 1))
+                    if x.get("note"): l1(x["note"], w + " chain %d bước %d note" % (k + 1, j + 1))
+            if not s.get("chains"): E.append(w + ": thiếu chains")
+        if t == "practice":
+            it = s.get("items") or []
+            if len(it) < 5: E.append(w + ": cần ít nhất 5 câu")
+            if len({x.get("kind") for x in it}) < 2: W.append(w + ": nên dùng ít nhất 2 kiểu (gap, type, order)")
+            for k, x in enumerate(it):
+                ww = w + " câu %d" % (k + 1); kd = x.get("kind")
+                if kd not in ("gap", "type", "order"): E.append(ww + ": kind phải là gap, type hoặc order"); continue
+                if not x.get("answer"): E.append(ww + ": thiếu answer")
+                if kd == "gap" and x.get("answer") not in (x.get("options") or ["am", "is", "are"]): E.append(ww + ": answer không nằm trong options")
+                if kd == "order" and len(str(x.get("answer", "")).split()) < 3: E.append(ww + ": câu order quá ngắn")
+                if kd != "order" and not (x.get("before") or x.get("after")): E.append(ww + ": cần before hoặc after")
+                if x.get("hint"): l1(x["hint"], ww + " hint")
+        if t == "recap":
+            if len(s.get("points") or []) < 2: E.append(w + ": cần ít nhất 2 points")
+            for k, x in enumerate(s.get("points") or []): l1(x, w + " point %d" % (k + 1))
+    if EMO.search(json.dumps(v, ensure_ascii=False)): E.append("có emoji, phải bỏ")
+    print("\n".join("LỖI: " + e for e in E) or "0 lỗi"); print("\n".join("Cảnh báo: " + x for x in W))
+    return 1 if E else 0
+if __name__ == "__main__": sys.exit(main(sys.argv[1]))

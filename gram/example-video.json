@@ -212,6 +212,17 @@
      "answer": "am"
     },
     {
+     "kind": "gap",
+     "before": "He ",
+     "after": " a doctor.",
+     "answer": "is",
+     "options": [
+      "am",
+      "is",
+      "are"
+     ]
+    },
+    {
      "kind": "order",
      "q": {
       "vi": "Sắp xếp thành câu",
