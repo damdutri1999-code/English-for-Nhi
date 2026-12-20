@@ -256,7 +256,11 @@
     "I [[am]] Anna.",
     "She [[is]] a teacher.",
     "We [[are]] a family."
-   ]
+   ],
+   "line": {
+    "vi": "Cùng nhìn lại những gì vừa học nhé.",
+    "zh": "我們一起回顧剛剛學到的內容。"
+   }
   }
  ]
 }

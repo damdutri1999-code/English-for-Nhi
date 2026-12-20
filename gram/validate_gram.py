@@ -22,6 +22,7 @@ def main(p):
         t, w = s.get("type"), "cảnh %d (%s)" % (i + 1, s.get("type"))
         if t not in TYPES: E.append(w + ": loại cảnh lạ"); continue
         if t != "recap" or True: l1(s.get("title"), w + " title")
+        if t in ("context", "transform", "practice", "recap") and not s.get("line"): E.append(w + ": thiếu line (lời giảng mở đầu cảnh, được đọc thành tiếng)")
         if t == "context":
             b = s.get("beats") or []
             if not 3 <= len(b) <= 8: E.append(w + ": cần 3 đến 8 beats")
@@ -71,6 +72,12 @@ def main(p):
         if t == "recap":
             if len(s.get("points") or []) < 2: E.append(w + ": cần ít nhất 2 points")
             for k, x in enumerate(s.get("points") or []): l1(x, w + " point %d" % (k + 1))
+    for i, s in enumerate(sc):
+        for k in ("line", "prompt", "q", "why", "found", "say", "after"):
+            o = s.get(k)
+            if isinstance(o, dict):
+                n_vi, n_zh = len(o.get("vi", "").split()), len(o.get("zh", ""))
+                if n_vi > 45 or n_zh > 70: W.append("cảnh %d %s: lời giảng dài (vi %d chữ, zh %d ký tự), nên cắt ngắn" % (i + 1, k, n_vi, n_zh))
     if EMO.search(json.dumps(v, ensure_ascii=False)): E.append("có emoji, phải bỏ")
     print("\n".join("LỖI: " + e for e in E) or "0 lỗi"); print("\n".join("Cảnh báo: " + x for x in W))
     return 1 if E else 0
