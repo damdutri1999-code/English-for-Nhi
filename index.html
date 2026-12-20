@@ -1314,6 +1314,7 @@ html[data-fx] .nspin{animation:dnSpin .8s cubic-bezier(.3,1.4,.5,1) both}
 @media (max-width:520px){.gvimgs.n3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .tstart{text-align:center}.tintro{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:5}.tq{margin-top:12px}.tqh{display:flex;gap:10px;align-items:flex-start}.tnum{flex:none;min-width:30px;height:30px;border-radius:50%;background:var(--p100);border:2px solid var(--p200);display:inline-flex;align-items:center;justify-content:center;font-weight:800}.tctx{background:var(--p50,#fafafa);border-left:4px solid var(--p200);padding:8px 12px;margin:8px 0;border-radius:8px}.troline{min-height:48px;display:flex;flex-wrap:wrap;gap:6px;padding:8px;border:2px dashed var(--p200);border-radius:12px;margin:8px 0}.tsub{text-align:center;margin:18px 0 90px}.tres{padding-bottom:20px}.tres{text-align:center}.tpct{font-size:56px;font-weight:900;line-height:1.1}.tres.pass{border:3px solid currentColor}.tres.fail{border:3px dashed currentColor}.tmsg{font-weight:700;margin:4px 0}.twrap{overflow-x:auto}.ttab{width:100%;border-collapse:collapse;font-size:14px}.ttab th,.ttab td{border-bottom:1px solid #ddd;padding:8px;text-align:left;vertical-align:top}.ttab tr.bad td{background:rgba(214,60,60,.16)}.ttab tr.ok td{background:rgba(46,160,80,.14)}.ttab th,.ttab td{color:inherit}.tmark{display:inline-block;padding:0 6px;border-radius:6px;border:2px solid currentColor;font-size:12px}.ttab tr.bad .tmark{border-style:double;border-width:4px;text-decoration:underline;font-weight:900}
 .tdrow{display:flex;gap:12px;padding:6px 0;border-top:1px dashed var(--line)}.tdrow:first-of-type{border-top:0}.tdk{flex:none;width:92px;color:var(--ink2,#777);font-size:.9rem}.tdv{flex:1;min-width:0}.hcover{max-width:640px;margin:0 auto}.learnhead .bar{height:10px;border-radius:99px;background:var(--p100,#eee);overflow:hidden;margin-top:6px}.learnhead .bar i{display:block;height:100%;background:var(--p400,#d66a94)}.wkchips{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 4px}.wkchip{flex:none;min-width:84px;text-align:left;font:inherit;color:var(--ink);background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:8px 10px;cursor:pointer}.wkchip.on{border-color:var(--p400,#d66a94);background:var(--p100,#ffe3ec);box-shadow:0 0 0 2px var(--p300,#e58aa8) inset}.wkchip.cur b::after{content:" •"}.wkchip small{display:block;color:var(--ink2,#777)}.wkbar{display:block;height:5px;border-radius:9px;background:rgba(128,128,128,.25);margin-top:5px;overflow:hidden}.wkbar i{display:block;height:100%;background:currentColor}
+.vstudy{flex-direction:column;align-items:stretch;border-top:0;text-align:center;gap:6px}.vstudy .say{align-self:center;width:54px;height:54px;font-size:1.5rem}.vstudy .vwl,.vstudy .vwr{flex:none;width:100%}.vstudy .vwb{font-size:2.1rem}.vstudy .vmean{font-size:1.25rem;font-weight:700}.vstudy .boxdots{display:none}.vpick{cursor:pointer}.vpick .nbpick{width:22px;height:22px;flex:none}.vsum .vrow:first-of-type{border-top:0}
 </style>
 </head>
 <body>
@@ -4231,7 +4232,8 @@ function vApply(w, res, type){
 const VPASS = 20;
 let vRowStop = null;
 /* bước Xem: đọc lặp (nghỉ 3 giây giữa các lần) cho tới khi học viên gõ đúng 3 lần */
-function vWordRow(w, v){
+function vWordRow(w, v, o){
+  o = o || {};
   const wb = h("div",{class:"vwb"}, w), cnt = h("div",{class:"small muted vcnt"}, "");
   let timer = null, on = false, typed = 0;
   /* gõ theo 3 lần để luyện chính tả: ô dạng _ _ _ _, chữ đúng hiện xanh, sai hiện đỏ; gõ đủ đúng cả từ là tính 1 lần */
@@ -4245,7 +4247,7 @@ function vWordRow(w, v){
   let busy = false;
   inp.addEventListener("input", () => { drawHint(); if (busy) return; const t = inp.value.replace(/[^A-Za-z0-9]/g,"").toLowerCase().slice(0, total);   /* chữ gõ dư phía sau không làm mất lần đúng */
     if (t === lets.join("").toLowerCase()){ busy = true; typed++; tc.textContent = typed >= 3 ? "Gõ đủ 3 lần rồi, giỏi quá!" : "Gõ đúng: "+typed+" / 3"; tc.classList.toggle("ok", typed >= 3);
-      if (typed >= 3){ inp.disabled = true; reset(); stopAudio(); return; } setTimeout(() => { inp.value = inp.value.replace(/[^A-Za-z0-9]/g,"").slice(total); busy = false; drawHint(); if (inp.value) inp.dispatchEvent(new Event("input")); }, 350); } });
+      if (typed >= 3){ inp.disabled = true; reset(); stopAudio(); if (o.onDone) setTimeout(() => { if (wb.isConnected) o.onDone(); }, 900); return; } setTimeout(() => { inp.value = inp.value.replace(/[^A-Za-z0-9]/g,"").slice(total); busy = false; drawHint(); if (inp.value) inp.dispatchEvent(new Event("input")); }, 350); } });
   const reset = () => { on = false; clearTimeout(timer); wb.classList.remove("kon"); cnt.textContent = ""; };
   const typeOff = () => { typed = 0; busy = false; inp.value = ""; inp.disabled = false; wrapIn.hidden = true; tc.hidden = true; tc.classList.remove("ok"); drawHint(); };
   const run = n => { if (!on) return; cnt.textContent = "Lần nghe: "+n; wb.classList.add("kon");
@@ -4254,7 +4256,9 @@ function vWordRow(w, v){
   const btn = h("button",{class:"say",type:"button","aria-label":"Nghe "+w+" 3 lần",onClick:() => {
     if (on){ reset(); typeOff(); stopAudio(); vRowStop = null; return; }
     if (vRowStop) vRowStop(); vRowStop = () => { reset(); typeOff(); }; typeOff(); wrapIn.hidden = false; tc.hidden = false; tc.textContent = "Nghe và gõ lại từ này 3 lần"; on = true; run(1); inp.focus(); }},"🔊");
-  return h("div",{class:"vrow vw2"}, btn,
+  if (o.auto) setTimeout(() => { if (btn.isConnected && !on) btn.click(); }, 120);
+  if (o.auto) o.stop = () => { reset(); typeOff(); stopAudio(); vRowStop = null; };
+  return h("div",{class:"vrow vw2"+(o.auto ? " vstudy" : "")}, btn,
     h("div",{class:"vwl"}, wb, v.pos ? h("div",{class:"small muted"}, v.pos) : null, v.ipa ? h("div",{class:"vipa"}, v.ipa) : null, cnt, wrapIn, tc, h("span",{class:"boxdots",style:"margin-top:6px",title:"Mức nhớ"}, [0,1,2,3,4].map(i => h("i",{class:i<=v.box&&v.box>0?"f":""})))),
     h("div",{class:"vwr"}, h("div",{class:"vmean"}, NHIFAM && (v.wk || v.star) ? starBtn(w, v) : null, vMeans(v)), v.ex ? h("div",{class:"small vex"}, v.ex) : null));
 }
@@ -4364,7 +4368,7 @@ const VHOME = COVER ? "#/" : "#/vocab";
 function vocabView(sub, arg){
   const root = h("div"); vBank = sub === "mine" ? "mine" : NHINB ? "wk" : null;
   const back = () => { review = null; vtest = null; if (vBank === "mine"){ render(); return; } location.hash = VHOME; if (!COVER) route(); };
-  function render(){ root.className = vBank === "mine" || review || vtest ? "vnarrow" : ""; root.replaceChildren(...(vtest ? testEls() : review && review.chain ? chainEls() : review ? reviewEls() : vBank === "mine" ? mineEls() : NHINB ? nhiEls() : listEls())); }
+  function render(){ root.className = vBank === "mine" || review || vtest ? "vnarrow" : ""; root.replaceChildren(...(vtest ? testEls() : pickOpen && !review ? pickEls() : review && review.chain ? chainEls() : review ? reviewEls() : vBank === "mine" ? mineEls() : NHINB ? nhiEls() : listEls())); }
   function reviewEls(){
     const r = review;
     if (r.i >= r.q.length){
@@ -4404,7 +4408,7 @@ function vocabView(sub, arg){
         if (v.ex || v.ipa){ row.style.cursor = "pointer"; row.addEventListener("click", () => { det.style.display = det.style.display === "none" ? "block" : "none"; }); }
         return row; })); });
   }
-  let adding = !!arg, mMode = "rand", mN = 10, mFlt = "all", mrefresh = null, mTab = "wk"; const mSel = new Set();
+  let adding = !!arg, mMode = "rand", mN = 10, mFlt = "all", mrefresh = null, mTab = "wk", pickOpen = false, pickWk = false; const mSel = new Set();
   /* gom từ: wkScope = true thì thêm list từ của tuần đang chọn (Nhi, Danny) */
   const uniMap = wkScope => { const M = {}, wk = vWeekSel(), pl = wkScope ? vBuildPool(wk) : {}; Object.keys(pl).forEach(k => { M[k] = pl[k]; M[k].fromWk = true; });
     Object.keys(NB.mine).forEach(k => { const e = NB.mine[k]; if (e && e.m) M[k] = Object.assign(e, { fromWk:!!pl[k] }); }); return M; };
@@ -4423,25 +4427,40 @@ function vocabView(sub, arg){
     const nIn = h("input",{class:"txt",type:"number",min:"1",inputmode:"numeric",value:String(Math.max(1, Math.min(mN, pool.length || 1))),style:"width:96px","aria-label":TX("Số từ cần ôn","Number of words","要複習的字數")});
     const info = h("div",{class:"small muted",style:"margin:6px 0 10px"});
     const b1 = h("button",{class:"btn",type:"button"}, TX("Ôn chuỗi 4 bước","4-step practice","四步驟練習")), b2 = h("button",{class:"btn soft",type:"button"}, TX("Ôn thẻ nhanh","Quick cards","快速字卡"));
-    const chosen = () => mMode === "pick" ? [...mSel].filter(w => M[w] && M[w].m && (!wkS || pool.includes(w))) : shuffle(pool).slice(0, Math.max(1, Math.min(mN, pool.length)));
-    mrefresh = () => { const n = mMode === "pick" ? [...mSel].filter(w => M[w] && M[w].m && (!wkS || pool.includes(w))).length : Math.min(Math.max(1, mN), pool.length);
-      info.textContent = mMode === "pick" ? TX("Đã chọn "+n+" từ. Tick ô vuông ở danh sách.","Selected "+n+" words. Tick the boxes in the list.","已選 "+n+" 個字，請在清單勾選。")
-        : TX("Sẽ bốc ngẫu nhiên "+n+" trong "+pool.length+" từ của nhóm này.","Will pick "+n+" random words out of "+pool.length+" in this group.","將從這一群 "+pool.length+" 個字中隨機抽 "+n+" 個。");
+    const chosen = () => shuffle(pool).slice(0, Math.max(1, Math.min(mN, pool.length)));
+    mrefresh = () => { const n = Math.min(Math.max(1, mN), pool.length);
+      info.textContent = TX("Sẽ bốc ngẫu nhiên "+n+" trong "+pool.length+" từ của nhóm này.","Will pick "+n+" random words out of "+pool.length+" in this group.","將從這一群 "+pool.length+" 個字中隨機抽 "+n+" 個。");
       b1.disabled = b2.disabled = !n; };
     nIn.addEventListener("input", () => { const n = parseInt(nIn.value, 10); if (n > 0) mN = n; mrefresh(); });
     const go = (fn) => () => { const ws = chosen(); if (!ws.length){ toast(TX("Chưa có từ nào để ôn","No words to practice yet","還沒有可複習的字")); return; } fn(ws); render(); window.scrollTo(0,0); };
     b1.addEventListener("click", go(startMineChain)); b2.addEventListener("click", go(startMineCards));
-    const mb = (k, t) => h("button",{class:"btn sm"+(mMode === k ? "" : " soft"),type:"button","aria-pressed":mMode === k ? "true" : "false",onClick:() => { mMode = k; render(); }}, t);
     const el = h("div",{class:"card tint"}, h("h3",{style:"margin:0 0 8px"}, TX("Ôn tập từ trong sổ tay","Practice words from my notebook","複習筆記本裡的字")),
       h("div",{class:"row",style:"align-items:center;gap:8px;flex-wrap:wrap"}, h("span",{class:"small"}, TX("Nhóm từ","Word group","字群")), fl),
-      h("div",{class:"row",style:"margin-top:10px;gap:8px;flex-wrap:wrap"}, mb("rand", TX("Ngẫu nhiên","Random","隨機")), mb("pick", TX("Tự chọn từ","Choose words","自己選字"))),
-      mMode === "rand" ? h("div",{class:"row",style:"margin-top:10px;align-items:center;gap:8px"}, h("span",{class:"small"}, TX("Số từ:","Number of words:","字數：")), nIn) :
+      h("div",{class:"row",style:"margin-top:10px;align-items:center;gap:8px"}, h("span",{class:"small"}, TX("Số từ:","Number of words:","字數：")), nIn),
+      info, h("div",{class:"row",style:"gap:8px;flex-wrap:wrap"}, b1, b2),
+      h("div",{class:"row",style:"margin-top:10px"}, h("button",{class:"btn soft sm",type:"button",onClick:() => { pickOpen = true; pickWk = wkS; mMode = "pick"; render(); window.scrollTo(0,0); }}, TX("Tự chọn từ để ôn","Choose words to practice","自己選字來複習"))));
+    mrefresh(); return el;
+  }
+  function pickEls(){
+    const wkS = pickWk, M = uniMap(wkS), t = dkey(new Date()), pool = mFltWords(wkS).sort();
+    const back = () => { pickOpen = false; mMode = "rand"; render(); window.scrollTo(0,0); };
+    const cnt = h("b",null,""), b1 = h("button",{class:"btn",type:"button"}, TX("Ôn chuỗi 4 bước","4-step practice","四步驟練習")), b2 = h("button",{class:"btn soft",type:"button"}, TX("Ôn thẻ nhanh","Quick cards","快速字卡"));
+    const chosen = () => [...mSel].filter(w => M[w] && M[w].m && pool.includes(w));
+    const upd = () => { const n = chosen().length; cnt.textContent = TX("Đã chọn "+n+" / "+pool.length+" từ","Selected "+n+" / "+pool.length+" words","已選 "+n+" / "+pool.length+" 個字"); b1.disabled = b2.disabled = !n; };
+    const go = fn => () => { const ws = chosen(); if (!ws.length) return; pickOpen = false; mMode = "rand"; fn(ws); render(); window.scrollTo(0,0); };
+    b1.addEventListener("click", go(startMineChain)); b2.addEventListener("click", go(startMineCards));
+    const opts = [{ v:"all", t:TX("Tất cả","All","全部") }, ...(wkS ? [{ v:"wk", t:TX("Từ của tuần","This week's words","本週的字") }] : []),
+      { v:"own", t:TX("Từ tự ghi","My own words","自己記的字") }, { v:"star", t:TX("Từ gắn sao","Starred words","加星號的字") }, { v:"weak", t:TX("Từ chưa nhớ chắc","Words I don't know well","還不熟的字") }, { v:"due", t:TX("Từ đến hạn ôn","Due for review","到期該複習") }];
+    const rows = pool.map(w => { const e = M[w], cb = h("input",{type:"checkbox",class:"nbpick",checked:mSel.has(w),"aria-label":"Chọn "+w,onChange:ev => { if (ev.target.checked) mSel.add(w); else mSel.delete(w); upd(); }});
+      return h("label",{class:"vrow vpick"}, cb, h("div",{class:"grow"}, h("b",null,w), h("div",{class:"small muted"}, vMeans(e)))); });
+    upd();
+    return [h("button",{class:"btn soft",type:"button",onClick:back}, "← "+TX("Về sổ từ vựng","Back to vocabulary","回到單字本")), h("h1",{style:"margin:14px 0 6px"}, TX("Chọn từ để ôn","Choose words to practice","選擇要複習的字")),
+      h("div",{class:"card tint"}, h("div",{class:"row",style:"align-items:center;gap:8px;flex-wrap:wrap"}, h("span",{class:"small"}, TX("Nhóm từ","Word group","字群")), dd(opts, { cls:"txt", label:TX("Nhóm từ","Word group","字群"), value:mFlt, onChange:v => { mFlt = v; render(); } })),
         h("div",{class:"row",style:"margin-top:10px;gap:8px;flex-wrap:wrap"},
           h("button",{class:"btn soft sm",type:"button",onClick:() => { pool.forEach(w => mSel.add(w)); render(); }}, TX("Chọn hết "+pool.length+" từ đang hiện","Select all "+pool.length+" shown","全選目前顯示的 "+pool.length+" 個字")),
           h("button",{class:"btn soft sm",type:"button",onClick:() => { mSel.clear(); render(); }}, TX("Bỏ chọn hết","Clear selection","取消全選"))),
-      info, h("div",{class:"row",style:"gap:8px;flex-wrap:wrap"}, b1, b2),
-      );
-    mrefresh(); return el;
+        h("div",{style:"margin:10px 0"}, cnt), h("div",{class:"row",style:"gap:8px;flex-wrap:wrap"}, b1, b2)),
+      pool.length ? h("div",{class:"card"}, rows) : h("p",{class:"muted"}, TX("Nhóm này chưa có từ nào.","No words in this group yet.","這一群還沒有字。"))];
   }
   function mineEls(){
     const M = NB.mine, words = Object.keys(M).sort(), due = vqueue();
@@ -4451,7 +4470,7 @@ function vocabView(sub, arg){
       h("div",{class:"card tint"}, h("div",{class:"row"}, h("div",{class:"grow"}, h("h3",{style:"margin:0"}, due.length ? due.length+" từ cần ôn hôm nay" : "Hôm nay không có từ nào cần ôn"), h("div",{class:"small muted"}, words.length+" từ")),
         h("button",{class:"btn",type:"button",disabled:!due.length,onClick:() => { startReview(); render(); }},"Ôn ngay"))),
       adding ? mineAddEl(() => { adding = false; render(); }, arg) : h("button",{class:"btn block",type:"button",style:"margin-bottom:12px",onClick:() => { adding = true; arg = ""; render(); }},"➕ Thêm từ mới"),
-      words.length ? h("div",{class:"card"}, (NHINB ? mFltWords() : words).map(w => mineRowEl(w, render, false, NHINB && mMode === "pick" ? { set:mSel, on:() => mrefresh && mrefresh() } : null))) : h("div",{class:"card celebrate mcard",style:"text-align:center"}, mascot("happy"), h("p",{class:"muted"},"Chưa có từ nào. Bấm “Thêm từ mới”, hoặc chạm vào một từ trong bài đọc rồi thêm vào đây."))];
+      words.length ? h("div",{class:"card"}, (NHINB ? mFltWords() : words).map(w => mineRowEl(w, render, false, null))) : h("div",{class:"card celebrate mcard",style:"text-align:center"}, mascot("happy"), h("p",{class:"muted"},"Chưa có từ nào. Bấm “Thêm từ mới”, hoặc chạm vào một từ trong bài đọc rồi thêm vào đây."))];
   }
   function chainBar(r){
     return h("div",{class:"tsteps vch",style:"margin-bottom:12px"}, VCHAIN.map(([k, t], i) => [i ? h("span",{class:"tarr"},"→") : null,
@@ -4526,15 +4545,22 @@ function vocabView(sub, arg){
       return [h("div",{class:"card mcard",style:"text-align:center"}, mascot("cheer"), h("h2",null,"Xong lượt ôn!"),
         h("p",{class:"muted"}, n+" từ: "+(n - bad.length - late.length)+" nhớ tốt"+(late.length ? ", "+late.length+" nhớ sau lần thử 2" : "")+(bad.length ? ", "+bad.length+" cần ôn lại" : "")+"."),
         r.redo ? null : h("p",{class:"small muted"},"Đây là lượt ôn thứ "+P[r.wk].n+" của tuần này, hôm nay "+dn+" lượt."),
-        bad.length ? h("div",{class:"chips",style:"justify-content:center"}, bad.map(w => h("span",{class:"pill"}, w))) : null,
+        h("div",{class:"vsum",style:"text-align:left;margin-top:12px"}, h("h3",{style:"margin:0 0 4px"},TX("Tổng kết "+n+" từ","Summary: "+n+" words","總結 "+n+" 個字")), r.words.map(w => { const v = vpool[w], rs = r.res[w] || "ok";
+          return h("div",{class:"vrow"}, h("button",{class:"say",type:"button","aria-label":"Nghe "+w,onClick:() => playAudio({text:w,rate:.8})},"🔊"),
+            h("div",{class:"grow"}, h("b",null,w), v && v.pos ? h("span",{class:"small muted",style:"margin-left:6px"}, v.pos) : null, h("div",{class:"small muted"}, v ? vMeans(v) : "")),
+            h("span",{class:"pill"}, rs === "ok" ? TX("Nhớ tốt","Got it","記得很好") : rs === "late" ? TX("Nhớ lần 2","Second try","第二次才對") : TX("Cần ôn lại","Review again","需再複習"))); })),
         h("div",{class:"row",style:"justify-content:center;margin-top:12px"}, h("button",{class:"btn soft",type:"button",onClick:() => { if (r.redo) r.redo(); else startPass(r.wk, true); render(); window.scrollTo(0,0); }},"Ôn thêm, xào từ ngẫu nhiên"),
           h("button",{class:"btn",type:"button",onClick:() => render()},"Về sổ từ")))];
     }
     const [sk, sName] = VCHAIN[r.si];
     if (sk === "list"){
-      return [chainBar(r), h("div",{class:"card"}, h("h3",{style:"margin:0 0 4px"},"Lướt qua "+n+" từ của lượt này"), h("p",{class:"small muted",style:"margin:0 0 6px"},"Đọc, nghe thử vài từ chưa chắc. Xong thì bấm bắt đầu ôn."),
-        r.words.map(w => vWordRow(w, vpool[w])),
-        h("button",{class:"btn block",type:"button",style:"margin-top:12px",onClick:() => { vStage(r.si + 1); render(); window.scrollTo(0,0); }},"Bắt đầu ôn"))];
+      if (r.i >= n){ vStage(r.si + 1); return chainEls(); }
+      const w = r.words[r.i], o = { auto:true, onDone:() => { r.i++; render(); window.scrollTo(0,0); } };
+      const row = vWordRow(w, vpool[w], o);
+      const skip = () => { if (o.stop) o.stop(); r.i++; render(); window.scrollTo(0,0); };
+      return [chainBar(r), h("div",{class:"small muted",style:"margin-bottom:4px"}, TX("Từ ","Word ","第 ")+(r.i + 1)+" / "+n), h("div",{class:"bar",style:"margin-bottom:10px"}, h("i",{style:"width:"+Math.round(r.i / n * 100)+"%"})),
+        h("div",{class:"card tint vq vscard"}, h("div",{class:"vtag"},TX("Nghe và gõ lại 3 lần","Listen and type it 3 times","聽並打 3 次")), row,
+          h("div",{class:"row",style:"justify-content:center;margin-top:10px"}, h("button",{class:"btn soft sm",type:"button",onClick:skip},TX("Bỏ qua từ này","Skip this word","跳過這個字"))))];
     }
     if (sk === "flip"){
       if (r.ri >= r.rounds.length){ vStage(r.si + 1); return chainEls(); }
@@ -4559,7 +4585,7 @@ function vocabView(sub, arg){
     const W = WEEKS[wk], L = (W && W.vocabList) || [], keys = Object.keys(vpool), info = vPassInfo(wk);
     const known = keys.filter(k => vpool[k].box >= 3).length, seen = keys.filter(k => (vpool[k].n || 0) > 0).length;
     const go = extra => () => { startPass(wk, extra); render(); window.scrollTo(0,0); };
-    const sel = mMode === "pick";
+    const sel = false;
     const pickCb = w => sel ? h("input",{type:"checkbox",class:"nbpick",checked:mSel.has(w),"aria-label":"Chọn "+w,onChange:e => { if (e.target.checked) mSel.add(w); else mSel.delete(w); mrefresh && mrefresh(); }}) : null;
     /* một dòng gọn cho từ của tuần: nghe, từ, nghĩa, sao */
     const wkRow = x => { const w = x.en.toLowerCase(), v = vpool[w]; if (!v) return null;
