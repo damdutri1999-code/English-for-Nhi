@@ -1,0 +1,251 @@
+{
+ "schema": "grammar-video/1",
+ "point": "to be (am / is / are)",
+ "title": {
+  "vi": "Giới thiệu gia đình với am, is, are",
+  "zh": "用 am, is, are 介紹家人"
+ },
+ "scenes": [
+  {
+   "type": "context",
+   "title": {
+    "vi": "Anna giới thiệu gia đình",
+    "zh": "Anna 介紹她的家人"
+   },
+   "line": {
+    "vi": "Hãy nghe Anna nói về gia đình của bạn ấy.",
+    "zh": "請聽 Anna 介紹她的家人。"
+   },
+   "beats": [
+    {
+     "who": "Anna",
+     "en": "Hello! I am Anna.",
+     "vi": "Xin chào! Mình là Anna.",
+     "zh": "哈囉！我是 Anna。"
+    },
+    {
+     "who": "Anna",
+     "en": "This is my father. He is a doctor.",
+     "vi": "Đây là bố mình. Bố là bác sĩ.",
+     "zh": "這是我爸爸。他是醫生。"
+    },
+    {
+     "who": "Anna",
+     "en": "This is my mother. She is a teacher.",
+     "vi": "Đây là mẹ mình. Mẹ là giáo viên.",
+     "zh": "這是我媽媽。她是老師。"
+    },
+    {
+     "who": "Anna",
+     "en": "We are a happy family.",
+     "vi": "Chúng mình là một gia đình hạnh phúc.",
+     "zh": "我們是幸福的一家人。"
+    }
+   ]
+  },
+  {
+   "type": "elicit",
+   "title": {
+    "vi": "Em thấy gì?",
+    "zh": "你發現了什麼？"
+   },
+   "prompt": {
+    "vi": "Mỗi câu đều có một từ nhỏ đứng ngay sau người được nói tới. Chạm vào các từ đó.",
+    "zh": "每個句子裡，在主詞後面都有一個小字。請點出這些字。"
+   },
+   "sentences": [
+    "I am Anna.",
+    "He is a doctor.",
+    "She is a teacher.",
+    "We are a happy family."
+   ],
+   "pick": [
+    "am",
+    "is",
+    "are"
+   ],
+   "hint": {
+    "vi": "Đó là am, is hoặc are.",
+    "zh": "是 am、is 或 are。"
+   },
+   "found": {
+    "vi": "Đúng rồi. Ba từ này đều có nghĩa là LÀ.",
+    "zh": "沒錯，這三個字都是「是」的意思。"
+   }
+  },
+  {
+   "type": "ccq",
+   "title": {
+    "vi": "Kiểm tra ý nghĩa",
+    "zh": "確認意思"
+   },
+   "en": "She [[is]] a teacher.",
+   "q": {
+    "vi": "Câu này nói cô ấy ĐANG LÀM một việc, hay nói cô ấy LÀ ai?",
+    "zh": "這句是說她正在做某件事，還是說她是誰？"
+   },
+   "options": [
+    {
+     "vi": "Cô ấy đang làm một hành động",
+     "zh": "她正在做一個動作"
+    },
+    {
+     "vi": "Cô ấy là ai (nghề của cô ấy)",
+     "zh": "她是誰（她的職業）"
+    }
+   ],
+   "answer": 1,
+   "why": {
+    "vi": "Đúng. Am, is, are nối chủ ngữ với thông tin nói về nó.",
+    "zh": "沒錯，am、is、are 把主詞和說明它的資訊連起來。"
+   }
+  },
+  {
+   "type": "rule",
+   "title": {
+    "vi": "Chọn từ đúng cho mỗi người",
+    "zh": "替每個人選出正確的字"
+   },
+   "prompt": {
+    "vi": "Ghép chủ ngữ với am, is hay are.",
+    "zh": "把主詞配上 am、is 或 are。"
+   },
+   "slots": [
+    {
+     "who": "I",
+     "fill": "am"
+    },
+    {
+     "who": "He / She / It",
+     "fill": "is"
+    },
+    {
+     "who": "You / We / They",
+     "fill": "are"
+    }
+   ],
+   "formula": "Subject + [[am / is / are]] + noun / adjective",
+   "say": {
+    "vi": "Mỗi chủ ngữ đi với một từ riêng.",
+    "zh": "每個主詞搭配固定的字。"
+   }
+  },
+  {
+   "type": "transform",
+   "title": {
+    "vi": "Từ câu thiếu đến câu đúng",
+    "zh": "從缺字到正確的句子"
+   },
+   "line": {
+    "vi": "Nhiều bạn quên từ này. Xem cách sửa nhé.",
+    "zh": "很多人會漏掉這個字，看看怎麼改。"
+   },
+   "chains": [
+    {
+     "steps": [
+      {
+       "text": "Anna a student.",
+       "note": {
+        "vi": "Câu này thiếu một từ.",
+        "zh": "這句少了一個字。"
+       }
+      },
+      {
+       "text": "Anna [[?]] a student.",
+       "note": {
+        "vi": "Anna là she, nên cần is.",
+        "zh": "Anna 是 she，所以要用 is。"
+       }
+      },
+      {
+       "text": "Anna [[is]] a student.",
+       "note": {
+        "vi": "Xong.",
+        "zh": "完成。"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "practice",
+   "title": {
+    "vi": "Làm ngay",
+    "zh": "馬上練習"
+   },
+   "line": {
+    "vi": "Thử nhé.",
+    "zh": "試試看。"
+   },
+   "items": [
+    {
+     "kind": "gap",
+     "before": "My mother ",
+     "after": " a nurse.",
+     "answer": "is",
+     "options": [
+      "am",
+      "is",
+      "are"
+     ],
+     "hint": {
+      "vi": "Mother là she.",
+      "zh": "Mother 是 she。"
+     }
+    },
+    {
+     "kind": "gap",
+     "before": "We ",
+     "after": " students.",
+     "answer": "are",
+     "options": [
+      "am",
+      "is",
+      "are"
+     ]
+    },
+    {
+     "kind": "type",
+     "before": "I ",
+     "after": " Tom.",
+     "answer": "am"
+    },
+    {
+     "kind": "order",
+     "q": {
+      "vi": "Sắp xếp thành câu",
+      "zh": "排成句子"
+     },
+     "answer": "They are my parents."
+    }
+   ]
+  },
+  {
+   "type": "recap",
+   "title": {
+    "vi": "Nhớ nhé",
+    "zh": "記住囉"
+   },
+   "points": [
+    {
+     "vi": "Am, is, are nghĩa là LÀ.",
+     "zh": "am、is、are 的意思是「是」。"
+    },
+    {
+     "vi": "I đi với am. He, she, it đi với is.",
+     "zh": "I 搭配 am，he、she、it 搭配 is。"
+    },
+    {
+     "vi": "You, we, they đi với are.",
+     "zh": "you、we、they 搭配 are。"
+    }
+   ],
+   "examples": [
+    "I [[am]] Anna.",
+    "She [[is]] a teacher.",
+    "We [[are]] a family."
+   ]
+  }
+ ]
+}
