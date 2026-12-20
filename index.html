@@ -1313,6 +1313,7 @@ html[data-fx] .nspin{animation:dnSpin .8s cubic-bezier(.3,1.4,.5,1) both}
 .gvfl{font-weight:800; margin-top:4px} .gvcr{display:block; color:var(--ink2); font-size:.68rem; opacity:.8}
 @media (max-width:520px){.gvimgs.n3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .tstart{text-align:center}.tintro{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:5}.tq{margin-top:12px}.tqh{display:flex;gap:10px;align-items:flex-start}.tnum{flex:none;min-width:30px;height:30px;border-radius:50%;background:var(--p100);border:2px solid var(--p200);display:inline-flex;align-items:center;justify-content:center;font-weight:800}.tctx{background:var(--p50,#fafafa);border-left:4px solid var(--p200);padding:8px 12px;margin:8px 0;border-radius:8px}.troline{min-height:48px;display:flex;flex-wrap:wrap;gap:6px;padding:8px;border:2px dashed var(--p200);border-radius:12px;margin:8px 0}.tsub{text-align:center;margin:18px 0 90px}.tres{padding-bottom:20px}.tres{text-align:center}.tpct{font-size:56px;font-weight:900;line-height:1.1}.tres.pass{border:3px solid currentColor}.tres.fail{border:3px dashed currentColor}.tmsg{font-weight:700;margin:4px 0}.twrap{overflow-x:auto}.ttab{width:100%;border-collapse:collapse;font-size:14px}.ttab th,.ttab td{border-bottom:1px solid #ddd;padding:8px;text-align:left;vertical-align:top}.ttab tr.bad td{background:rgba(214,60,60,.16)}.ttab tr.ok td{background:rgba(46,160,80,.14)}.ttab th,.ttab td{color:inherit}.tmark{display:inline-block;padding:0 6px;border-radius:6px;border:2px solid currentColor;font-size:12px}.ttab tr.bad .tmark{border-style:double;border-width:4px;text-decoration:underline;font-weight:900}
+.tdrow{display:flex;gap:12px;padding:6px 0;border-top:1px dashed var(--line)}.tdrow:first-of-type{border-top:0}.tdk{flex:none;width:92px;color:var(--ink2,#777);font-size:.9rem}.tdv{flex:1;min-width:0}.hcover{max-width:640px;margin:0 auto}.learnhead .bar{height:10px;border-radius:99px;background:var(--p100,#eee);overflow:hidden;margin-top:6px}.learnhead .bar i{display:block;height:100%;background:var(--p400,#d66a94)}.wkchips{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 4px}.wkchip{flex:none;min-width:84px;text-align:left;font:inherit;color:var(--ink);background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:8px 10px;cursor:pointer}.wkchip.on{border-color:var(--p400,#d66a94);background:var(--p100,#ffe3ec);box-shadow:0 0 0 2px var(--p300,#e58aa8) inset}.wkchip.cur b::after{content:" •"}.wkchip small{display:block;color:var(--ink2,#777)}.wkbar{display:block;height:5px;border-radius:9px;background:rgba(128,128,128,.25);margin-top:5px;overflow:hidden}.wkbar i{display:block;height:100%;background:currentColor}
 </style>
 </head>
 <body>
@@ -3954,13 +3955,13 @@ function doneView(id){
     h("div",{class:"stats"}, h("div",{class:"stat"},h("b",null,Math.max(1,Math.round((s.seconds||0)/60))),h("span",null,"phút học")),
       h("div",{class:"stat"},h("b",null,n+"/"+steps.length),h("span",null,"bước xong")), h("div",{class:"stat"},h("b",null,streak()),h("span",null,"ngày liên tiếp"))),
     fresh.length ? h("div",{class:"card tint"}, h("h3",null,SCH ? "Thành tích mới" : "Sticker mới!"), h("div",{class:"stks"}, STICKERS.filter(x => fresh.includes(x.id)).map(x => h("div",{class:"stk"}, h("i",null,x.icon), h("b",null,x.name), h("small",null,x.how))))) : null,
-    h("div",{class:"row",style:"justify-content:center"}, h("a",{class:"btn",href:"#/home"},"Về trang chủ"), NHIFAM ? null : h("a",{class:"btn soft",href:WKH()},WKL(false)), CH[id] ? h("a",{class:"btn soft",href:"#/challenge/"+id},"🏆 Thử Challenge") : null));
+    h("div",{class:"row",style:"justify-content:center"}, h("a",{class:"btn",href:NHIFAM ? "#/learn" : "#/home"}, NHIFAM ? "Về lịch tuần" : "Về trang chủ"), NHIFAM ? null : h("a",{class:"btn soft",href:WKH()},WKL(false)), CH[id] ? h("a",{class:"btn soft",href:"#/challenge/"+id},"🏆 Thử Challenge") : null));
 }
 function gardenEl(big){
   return h("div",{class:"garden"+(big?" big":"")}, allSessions().map(s => h("div",{class:"pot"+(isDone(s.id)?" on":""), html:flowerSVG(isDone(s.id))+s.day.replace("Thứ ","T")})));
 }
-function nhiPlanEl(ti){
-  const wk = weekNo(), W = WEEKS[wk], ds = schedDates(wk), t = dkey(new Date()), vd = S.vdays || {};
+function nhiPlanEl(ti, wkSel){
+  const wk = wkSel || weekNo(), W = WEEKS[wk], ds = schedDates(wk), t = dkey(new Date()), vd = S.vdays || {};
   const hasVoc = ((W.vocabList || []).length + Object.keys(NB.mine).length) > 0, dn = i => ["T2","T3","T4","T5","T6","T7"][i];
   const cards = W.sessions.map((s, i) => { const d = ds[i], done = isDone(s.id), today = d === t, past = d < t, st = S.sessions[s.id];
     const vn = vd[d] || 0, vdone = vn > 0;
@@ -3976,16 +3977,53 @@ function nhiPlanEl(ti){
     return card; });
   return h("div",{class:"dplan",style:"margin-top:12px"}, cards);
 }
-let homePlanOpen = false;
-function homeActsEl(ti){
-  const gw = gvPick(), sub = h("small",null, TX("Đang kiểm tra...","Checking...","檢查中..."));
+const isRevWeek = w => NHIFAM && (Number(w) - 1) % 3 === 2;
+let learnWeek = null;
+const DAYEN = ["Mon","Tue","Wed","Thu","Fri","Sat"], DAYZH = ["週一","週二","週三","週四","週五","週六"];
+function homeCover(){
+  const ti = todayInfo(), wk = ti.week || weekNo(), W = WEEKS[wk] || {}, stub = !WEEKS[wk] || W.stub, nm = learnerName(), sk = streak();
+  const note = S.teacherNote && !S.teacherNote.read ? S.teacherNote : null, rev = isRevWeek(wk);
+  const hello = h("div",{class:"hello"}, mascot(sk > 1 ? "cheer" : "happy"), h("div",{class:"bubble"}, TX("Chào "+nm+"! "+(sk > 1 ? "Bạn đã học "+sk+" ngày liên tiếp." : "Mỗi ngày "+DAYMIN+" phút thôi nhé."), "Hello "+nm+"! "+(sk > 1 ? sk+" days in a row." : DAYMIN+" minutes a day."), "嗨 "+nm+"！"+(sk > 1 ? "已連續學習 "+sk+" 天。" : "每天只要 "+DAYMIN+" 分鐘。"))));
+  const row = (k, v) => h("div",{class:"tdrow"}, h("span",{class:"tdk"}, k), h("b",{class:"tdv"}, v));
+  let today;
+  if (stub) today = h("div",{class:"card tint"}, h("h2",null, TX("Chưa có bài học","No lessons yet","還沒有課程")), h("p",{class:"muted"}, TX("Thầy chưa tải bài lên. Khi có bài, thông tin hôm nay sẽ hiện ở đây.","Your teacher has not uploaded lessons yet.","老師還沒有上傳課程。")));
+  else {
+    const day = ti.state === "day" ? ti.session : null, wd = ti.wd;
+    const kindTx = !day ? "" : day.kind === "test" ? TX("Kiểm tra có điểm (đạt từ 80%)","Scored test (pass at 80%)","計分測驗（80% 及格）") : rev ? TX("Ôn tập","Review","複習") : day.kind === "new" ? TX("Bài mới","New lesson","新課") : day.kind === "week" ? TX("Ôn cả tuần","Weekly review","本週總複習") : TX("Ôn và đọc trước","Review and preview","複習與預習");
+    today = h("div",{class:"card cover-today"},
+      h("div",{class:"small muted"}, day ? TX(day.day+", hôm nay", DAYEN[wd]+", today", DAYZH[wd]+"，今天") : ti.state === "rest" ? TX("Hôm nay: Chủ nhật, ngày nghỉ","Today: Sunday, rest day","今天：星期日，休息") : TX("Hôm nay","Today","今天")),
+      h("h2",{style:"margin:2px 0 10px"}, day ? day.title : TX("Nghỉ ngơi nhé","Take a rest","好好休息")),
+      row(TX("Tuần","Week","週"), TX("Tuần "+wk,"Week "+wk,"第 "+wk+" 週") + (rev ? TX(" (tuần ôn tập)"," (review week)","（複習週）") : "")),
+      row(TX("Chủ đề","Topic","主題"), W.title || ""),
+      row(TX("Ngữ pháp","Grammar","文法"), W.grammar || ""),
+      day ? row(TX("Hôm nay học","Today","今天"), kindTx) : null,
+      rev ? h("p",{class:"small muted",style:"margin:10px 0 0"}, TX("Tuần ôn tập không có video ngữ pháp. Thứ 2, 4, 6 ôn bài; Thứ 3, 5, 7 làm bài kiểm tra có điểm.","Review weeks have no grammar video. Mon, Wed, Fri: review. Tue, Thu, Sat: scored tests.","複習週沒有文法影片。週一、三、五複習；週二、四、六是計分測驗。")) : null);
+  }
+  const sub = h("small",null, "");
   const paint = () => { const ws = gvWeeks(), n = gvPick(), d = Object.keys(S.gv || {}).some(k => k === String(n) || k.startsWith(n+"#"));
     sub.textContent = !ws.length ? TX("Chưa có video, Thầy sẽ tải lên sớm","No video yet","還沒有影片") : (d ? TX("Đã học xong. Bấm để xem lại.","Done. Tap to watch again.","已完成，點選可重看。") : TX(wTxt(n)+": video có bài tập tương tác","Video with interactive tasks","附互動練習的影片")); };
-  const gram = h("a",{class:"hact",href:"#/gram"}, h("span",{class:"hic"}, "#i:play"), h("span",{class:"hat"}, h("b",null,TX("Học kiến thức ngữ pháp của tuần","Learn this week's grammar","學習本週文法")), sub));
-  const plan = h("button",{class:"hact"+(homePlanOpen ? " on" : ""),type:"button","aria-expanded":homePlanOpen ? "true" : "false"}, h("span",{class:"hic"}, "#i:calendar"), h("span",{class:"hat"}, h("b",null,TX("Thực hành theo lịch tuần","Practice by the weekly schedule","依本週課表練習")), h("small",null, TX("Từ vựng, bài học và thử thách từng ngày","Vocabulary, lessons and challenges by day","每天的單字、課程與挑戰"))), h("span",{class:"hch"}, homePlanOpen ? "▲" : "▼"));
-  plan.addEventListener("click", () => { homePlanOpen = !homePlanOpen; route(); });
-  paint(); gvIndex().then(paint);
-  return h("div",null, h("div",{class:"hacts"}, gram, plan), homePlanOpen ? nhiPlanEl(ti) : null);
+  const gram = rev || stub ? null : h("a",{class:"hact",href:"#/gram"}, h("span",{class:"hic"}, "#i:play"), h("span",{class:"hat"}, h("b",null,TX("Học kiến thức ngữ pháp của tuần","Learn this week's grammar","學習本週文法")), sub));
+  const plan = h("a",{class:"hact",href:"#/learn"}, h("span",{class:"hic"}, "#i:calendar"), h("span",{class:"hat"}, h("b",null,TX("Thực hành theo lịch tuần","Practice by the weekly schedule","依本週課表練習")), h("small",null, TX("Chọn tuần, xem tiến độ, tiếp tục hoặc bắt đầu","Choose a week, see your progress, continue or start","選擇週次、查看進度、繼續或開始"))));
+  if (gram){ paint(); gvIndex().then(paint); }
+  return h("div",{class:"hcover"}, hello,
+    note ? h("div",{class:"card sticky"}, h("div",{class:"small muted"},"💌 Lời nhắn cho "+nm), h("p",{style:"margin:6px 0 10px;font-weight:700"}, note.text), h("button",{class:"btn soft",type:"button",onClick:() => { S.teacherNote.read = true; save(); route(); }},"Đã đọc")) : null,
+    today, h("div",{class:"hacts",style:"margin-top:14px"}, gram, plan));
+}
+function learnHead(){
+  const ws = Object.keys(WEEKS).map(Number).filter(n => WEEKS[n] && !WEEKS[n].stub).sort((a, b) => a - b), cur = weekNo();
+  if (!ws.length) return null;
+  const sel = learnWeek && ws.includes(learnWeek) ? learnWeek : (ws.includes(cur) ? cur : ws[ws.length - 1]);
+  const pr = n => { const l = WEEKS[n].sessions, d = l.filter(x => isDone(x.id)).length; return { d, t:l.length }; };
+  let D = 0, T = 0; ws.forEach(n => { const p = pr(n); D += p.d; T += p.t; });
+  const pct = T ? Math.round(D / T * 100) : 0;
+  return { sel, el:h("div",{class:"card learnhead"},
+    h("a",{class:"btn soft sm",href:"#/home"}, "← " + TX("Trang bìa","Cover","封面")),
+    h("div",{class:"row",style:"align-items:center;margin-top:10px"}, h("div",{class:"grow"}, h("b",null, TX("Tiến độ tổng quan","Overall progress","整體進度")), h("div",{class:"small muted"}, D + "/" + T + TX(" buổi đã học"," sessions done"," 堂已完成"))), h("b",{style:"font-size:1.4rem"}, pct + "%")),
+    h("div",{class:"bar"}, h("i",{style:"width:"+pct+"%"})),
+    h("div",{class:"wkchips"}, ws.map(n => { const p = pr(n), on = n === sel;
+      return h("button",{class:"wkchip"+(on ? " on" : "")+(n === cur ? " cur" : ""),type:"button","aria-pressed":on ? "true" : "false",onClick:() => { learnWeek = n; route(); }},
+        h("b",null, wTxt(n)), h("small",null, p.d + "/" + p.t + (isRevWeek(n) ? " · " + TX("ôn","review","複習") : "")), h("span",{class:"wkbar"}, h("i",{style:"width:"+Math.round(p.d / p.t * 100)+"%"}))); })),
+    h("div",{class:"small muted",style:"margin-top:8px"}, TX("Tuần "+sel,"Week "+sel,"第 "+sel+" 週") + ": " + (WEEKS[sel].title || "") + " · " + TX("Ngữ pháp","Grammar","文法") + ": " + (WEEKS[sel].grammar || ""))) };
 }
 function homeView(){
   const list = allSessions(), doneN = list.filter(s => isDone(s.id)).length, ti = todayInfo();
@@ -4016,14 +4054,14 @@ function homeView(){
   const say2 = SCH ? (ti.state === "rest" ? "Chủ nhật là ngày nghỉ." : sleepy ? "Còn "+missed.length+" buổi chưa hoàn thành trong tuần này." : say)
     : ti.state === "rest" ? "Chủ nhật rồi, mình nghỉ ngơi cho khỏe nhé!" : sleepy ? "Mình hơi buồn ngủ, học bù một chút cho tỉnh nhé?" : say;
   if (NHINB && !stubW){
-    const stat = (b, t) => h("div",{class:"stat"}, h("b",null,b), h("span",null,t));
-    return h("div",{class:"hm"},
+    const stat = (b, t) => h("div",{class:"stat"}, h("b",null,b), h("span",null,t)), LH = learnHead();
+    return h("div",null, LH ? LH.el : null, h("div",{class:"hm",style:"margin-top:14px"},
       h("div",{class:"hm-l"}, nhiCheerEl(doneN, list.length), constellationEl(list),
         note ? h("div",{class:"card sticky"}, h("div",{class:"small muted"},"💌 Lời nhắn cho "+nm), h("p",{style:"margin:6px 0 10px;font-weight:700"}, note.text),
           h("button",{class:"btn soft",type:"button",onClick:() => { S.teacherNote.read = true; save(); route(); }},"Đã đọc")) : null,
         ti.state === "rest" ? main : null, nhiStatsEl(sk)),
-      h("div",{class:"hm-r"}, homeActsEl(ti),
-        S.mistakes.length ? h("div",{class:"card tint"}, h("div",{class:"row"}, h("div",{class:"grow"}, h("h3",{style:"margin:0"},S.mistakes.length+" câu cần ôn lại"), h("div",{class:"small muted"},"Làm đúng thì câu sẽ biến mất")), h("a",{class:"btn soft",href:"#/mistakes"},"Ôn câu sai"))) : null));
+      h("div",{class:"hm-r"}, nhiPlanEl(ti, LH.sel),
+        S.mistakes.length ? h("div",{class:"card tint"}, h("div",{class:"row"}, h("div",{class:"grow"}, h("h3",{style:"margin:0"},S.mistakes.length+" câu cần ôn lại"), h("div",{class:"small muted"},"Làm đúng thì câu sẽ biến mất")), h("a",{class:"btn soft",href:"#/mistakes"},"Ôn câu sai"))) : null)));
   }
   return h("div",null,
     IS_BW && curBook() ? h("div",{class:"row",style:"margin-bottom:10px;align-items:center"}, h("span",{class:"pill"},"📖 "+((bookInfo(curBook()) || {}).title || "")+" · "+((bookInfo(curBook()) || {}).level || "")), h("a",{class:"small",href:"#/books",style:"margin-left:auto"},"Đổi sách")) : null,
@@ -4742,7 +4780,7 @@ function challengeView(sid){
     c.stages.map((g, gi) => h("div",null, h("h2",{style:"margin:20px 0 10px"},"Chặng "+(gi+1)+": "+g.title), g.sets.map((s, si) => h("div",{class:"card"}, exerciseSet(PK(s, "ch|"+sid+"|"+gi+"|"+si), onSet))))), end);
 }
 let viewWeek = null;
-function WKH(){ return NHIFAM ? "#/home" : "#/week"; }
+function WKH(){ return NHIFAM ? "#/learn" : "#/week"; }
 function WKL(go, plain){ return NHIFAM ? (plain ? "Trang chủ" : go ? "Về trang chủ" : "Xem trang chủ") : (plain ? "Lịch tuần" : go ? "Về lịch tuần" : "Xem lịch tuần"); }
 const DKEY = LRN.dkey;
 let DRAFT = {};
@@ -4772,7 +4810,7 @@ function draftProgress(n){
    ĐIỀU HƯỚNG
    ===================================================================== */
 const TABS = [["home","🏠","Trang chủ"],["week","📅","Tuần học"],["vocab","📖","Từ vựng"],["practice","✏️","Bài tập"],["progress","⭐","Tiến độ"]];
-const TAB_OF = { plan:"week", challenge:"week", lesson:"week", done:"week", placement:"week", mistakes:"practice", report:"progress" };
+const TAB_OF = { learn:"week", plan:"week", challenge:"week", lesson:"week", done:"week", placement:"week", mistakes:"practice", report:"progress" };
 const tabsEl = document.getElementById("tabs");
 tabsEl.replaceChildren(...TABS.map(t => NHIFAM && t[0] === "week" ? ["plan","📚","Bài cũ"] : t).map(([p,ic,t]) => h("a",{href:"#/"+p,"data-p":p}, h("span",null, "#i:" + ({home:"home",week:"calendar",plan:"calendar",vocab:"book",practice:"pencil",progress:"chart"}[p] || "dot")), t)));
 /* =====================================================================
@@ -5343,12 +5381,13 @@ function route(){
   if (NHIFAM && page === "week"){ location.replace("#/home"); return; }
   if (IS_BW && !curBook() && !["books","settings","admin","vocab"].includes(page)) page = "books";
   document.body.classList.toggle("admin", page === "admin"); adminTheme(page === "admin");
-  document.body.classList.toggle("immersive", page === "lesson" || (page === "gram" && NHIFAM) || (page === "challenge" && LRN.id !== "tri")); document.body.dataset.pg = page;
-  let view; const wait = LOADING && ["home","lesson","challenge","done","week","plan"].includes(page) && !Object.keys(WEEKS).some(n => !WEEKS[n].stub);
+  document.body.classList.toggle("immersive", page === "lesson" || (page === "gram" && NHIFAM) || (page === "challenge" && LRN.id !== "tri")); document.body.dataset.pg = page === "learn" ? "home" : page;
+  let view; const wait = LOADING && ["home","learn","lesson","challenge","done","week","plan"].includes(page) && !Object.keys(WEEKS).some(n => !WEEKS[n].stub);
   if (wait){ LOADWAIT = true; view = h("div",{style:"text-align:center;padding:60px 0"}, mascot("happy"), h("p",{class:"muted"},"Đang tải bài học...")); }
   else switch (page){
     case "books": view = bookShelfView(); break;
     case "week": view = weekView(); break;
+    case "learn": view = homeView(); break;
     case "plan": view = planView(); break;
     case "lesson": view = lessonView(parts[1], parseInt(parts[2] || "0", 10)); break;
     case "done": view = doneView(parts[1]); break;
@@ -5362,7 +5401,7 @@ function route(){
     case "settings": view = settingsView(); break;
     case "admin": view = adminView(parts); break;
     case "progress": view = progressView(); break;
-    default: view = homeView();
+    default: view = NHIFAM ? homeCover() : homeView();
   }
   app.replaceChildren(view); window.scrollTo(0,0);
   if (PREVIEW && page !== "admin") app.prepend(h("div",{class:"adm-prev"}, h("span",null,"Đang xem thử: tiến độ không được lưu."), h("button",{class:"btn sm",type:"button",onClick:exitPreview},"Thoát xem thử")));
