@@ -6,6 +6,16 @@ TYPES = ["context", "elicit", "ccq", "rule", "transform", "practice", "recap"]
 def main(p):
     E, W = [], []
     v = json.load(open(p, encoding="utf-8"))
+    if "parts" in v:
+        import tempfile, os
+        rc = 0
+        if not isinstance(v["parts"], list) or not v["parts"]: print("LỖI: parts rỗng"); return 1
+        if not v.get("title"): print("Cảnh báo: thiếu title chung của video nhiều phần")
+        for i, pt in enumerate(v["parts"]):
+            pt = dict(pt); pt.setdefault("schema", "grammar-video/1")
+            f = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8"); json.dump(pt, f, ensure_ascii=False); f.close()
+            print("== Phần %d: %s ==" % (i + 1, pt.get("point", "?"))); rc |= main(f.name); os.unlink(f.name)
+        return rc
     def l1(o, where):
         if not isinstance(o, dict) or not o.get("vi") or not o.get("zh"): E.append(where + ": thiếu vi hoặc zh")
         elif re.search("[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữự]", o["zh"]): E.append(where + ": zh có chữ Việt")
@@ -89,6 +99,26 @@ def main(p):
             if isinstance(o, dict):
                 n_vi, n_zh = len(o.get("vi", "").split()), len(o.get("zh", ""))
                 if n_vi > 45 or n_zh > 70: W.append("cảnh %d %s: lời giảng dài (vi %d chữ, zh %d ký tự), nên cắt ngắn" % (i + 1, k, n_vi, n_zh))
+    imgs = 0
+    def chk_img(o, where):
+        nonlocal_imgs.append(1)
+        if not isinstance(o, dict) or not str(o.get("url", "")).startswith("https://") and not str(o.get("url", "")).startswith("data:image/"): E.append(where + ": image.url phải là https:// (ảnh có giấy phép tự do) ")
+        if not o.get("credit"): E.append(where + ": image thiếu credit (tác giả, nguồn, giấy phép)")
+        if not isinstance(o.get("alt"), dict) or not o["alt"].get("vi") or not o["alt"].get("zh"): E.append(where + ": image thiếu alt vi/zh")
+    nonlocal_imgs = []
+    for i, s in enumerate(sc):
+        for o in (s.get("images") or []) + ([s["image"]] if s.get("image") else []): chk_img(o, "cảnh %d" % (i + 1))
+        for b in s.get("beats") or []:
+            if b.get("image"): chk_img(b["image"], "cảnh %d beat" % (i + 1))
+        if len(s.get("images") or []) > 3: W.append("cảnh %d: tối đa 3 ảnh mỗi cảnh" % (i + 1))
+        if s.get("type") in ("rule", "transform") and not s.get("legend"): W.append("cảnh %d (%s): nên có legend (chú thích màu)" % (i + 1, s.get("type")))
+        for k in ("prompt", "note", "found", "hint", "q", "why"):
+            o = s.get(k)
+            if isinstance(o, dict) and (len(o.get("vi", "").split()) > 14 or len(o.get("zh", "")) > 24): W.append("cảnh %d %s: chữ trên màn hình quá dài, rút ngắn (không lặp lời giảng)" % (i + 1, k))
+        for pt in s.get("points") or []:
+            if isinstance(pt, dict) and (len(pt.get("vi", "").split()) > 14 or len(pt.get("zh", "")) > 24): W.append("cảnh %d: một ý recap quá dài" % (i + 1))
+    if not nonlocal_imgs: W.append("video chưa có hình minh họa nào; nên có 2 đến 4 hình (context, ccq hoặc rule)")
+    if re.search(r"\[\[[^\]|]+\]\]", json.dumps(v, ensure_ascii=False)): W.append("còn dùng [[...]] không màu; nên dùng [[chữ|s]], [[chữ|v]], [[chữ|o]], [[chữ|t]]")
     if EMO.search(json.dumps(v, ensure_ascii=False)): E.append("có emoji, phải bỏ")
     print("\n".join("LỖI: " + e for e in E) or "0 lỗi"); print("\n".join("Cảnh báo: " + x for x in W))
     return 1 if E else 0

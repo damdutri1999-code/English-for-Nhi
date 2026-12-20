@@ -15,25 +15,25 @@
    "beats": [
     {
      "who": "Anna",
-     "en": "Hello! I am Anna.",
+     "en": "Hello! [[I|s]] [[am|v]] [[Anna|o]].",
      "vi": "Xin chào! Mình là Anna.",
      "zh": "哈囉！我是 Anna。"
     },
     {
      "who": "Anna",
-     "en": "This is my father. He is a doctor.",
+     "en": "This is my father. [[He|s]] [[is|v]] [[a doctor|o]].",
      "vi": "Đây là bố mình. Bố là bác sĩ.",
      "zh": "這是我爸爸。他是醫生。"
     },
     {
      "who": "Anna",
-     "en": "This is my mother. She is a teacher.",
+     "en": "This is my mother. [[She|s]] [[is|v]] [[a teacher|o]].",
      "vi": "Đây là mẹ mình. Mẹ là giáo viên.",
      "zh": "這是我媽媽。她是老師。"
     },
     {
      "who": "Anna",
-     "en": "We are a happy family.",
+     "en": "[[We|s]] [[are|v]] [[a happy family|o]].",
      "vi": "Chúng mình là một gia đình hạnh phúc.",
      "zh": "我們是幸福的一家人。"
     }
@@ -59,7 +59,15 @@
      "vi": "Bạn đã nghe xong rồi. Bây giờ mình cùng nhìn lại các câu này nhé.",
      "zh": "你聽完了。現在我們一起回頭看看這些句子。"
     }
-   ]
+   ],
+   "image": {
+    "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20240%20120%22%3E%3Crect%20width%3D%22240%22%20height%3D%22120%22%20rx%3D%2214%22%20fill%3D%22%23fff6dd%22/%3E%3Cg%20fill%3D%22%232f6bc4%22%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2242%22%20r%3D%2216%22/%3E%3Crect%20x%3D%2242%22%20y%3D%2262%22%20width%3D%2236%22%20height%3D%2240%22%20rx%3D%2214%22/%3E%3C/g%3E%3Cg%20fill%3D%22%23b83a66%22%3E%3Ccircle%20cx%3D%22120%22%20cy%3D%2242%22%20r%3D%2216%22/%3E%3Cpath%20d%3D%22M98%20102q0-40%2022-40t22%2040z%22/%3E%3C/g%3E%3Cg%20fill%3D%22%232f8a45%22%3E%3Ccircle%20cx%3D%22180%22%20cy%3D%2262%22%20r%3D%2212%22/%3E%3Crect%20x%3D%22167%22%20y%3D%2278%22%20width%3D%2226%22%20height%3D%2224%22%20rx%3D%2210%22/%3E%3C/g%3E%3C/svg%3E",
+    "alt": {
+     "vi": "Gia đình của Anna",
+     "zh": "Anna 的家人"
+    },
+    "credit": "Hình minh họa tự vẽ"
+   }
   },
   {
    "type": "elicit",
@@ -119,25 +127,25 @@
     "vi": "Kiểm tra ý nghĩa",
     "zh": "確認意思"
    },
-   "en": "She [[is]] a teacher.",
+   "en": "[[She|s]] [[is|v]] [[a teacher|o]].",
    "q": {
-    "vi": "Câu này nói cô ấy ĐANG LÀM một việc, hay nói cô ấy LÀ ai?",
-    "zh": "這句是說她正在做某件事，還是說她是誰？"
+    "vi": "Câu này nói về điều gì?",
+    "zh": "這句話在說什麼？"
    },
    "options": [
     {
-     "vi": "Cô ấy đang làm một hành động",
-     "zh": "她正在做一個動作"
+     "vi": "Một hành động",
+     "zh": "一個動作"
     },
     {
-     "vi": "Cô ấy là ai (nghề của cô ấy)",
-     "zh": "她是誰（她的職業）"
+     "vi": "Cô ấy là ai",
+     "zh": "她是誰"
     }
    ],
    "answer": 1,
    "why": {
-    "vi": "Đúng. Am, is, are nối chủ ngữ với thông tin nói về nó.",
-    "zh": "沒錯，am、is、are 把主詞和說明它的資訊連起來。"
+    "vi": "Đúng. Is cho biết cô ấy là ai.",
+    "zh": "沒錯，is 說明她是誰。"
    },
    "script": [
     {
@@ -182,7 +190,7 @@
      "fill": "are"
     }
    ],
-   "formula": "Subject + [[am / is / are]] + noun / adjective",
+   "formula": "[[Subject|s]] + [[am / is / are|v]] + [[noun / adjective|o]]",
    "script": [
     {
      "vi": "Bây giờ mình cùng rút ra quy tắc. Với mỗi chủ ngữ, bạn thử chọn từ phù hợp.",
@@ -204,6 +212,29 @@
     {
      "pause": 3
     }
+   ],
+   "legend": [
+    {
+     "k": "s",
+     "l": {
+      "vi": "Chủ ngữ",
+      "zh": "主詞"
+     }
+    },
+    {
+     "k": "v",
+     "l": {
+      "vi": "am / is / are",
+      "zh": "am / is / are"
+     }
+    },
+    {
+     "k": "o",
+     "l": {
+      "vi": "Thông tin về chủ ngữ",
+      "zh": "說明主詞的資訊"
+     }
+    }
    ]
   },
   {
@@ -216,7 +247,7 @@
     {
      "steps": [
       {
-       "text": "Anna a student.",
+       "text": "[[Anna|s]] a student.",
        "note": {
         "vi": "Câu này thiếu một từ.",
         "zh": "這句少了一個字。"
@@ -232,7 +263,7 @@
        ]
       },
       {
-       "text": "Anna [[?]] a student.",
+       "text": "[[Anna|s]] [[?|v]] a student.",
        "note": {
         "vi": "Anna là she, nên cần is.",
         "zh": "Anna 是 she，所以要用 is。"
@@ -245,7 +276,7 @@
        ]
       },
       {
-       "text": "Anna [[is]] a student.",
+       "text": "[[Anna|s]] [[is|v]] [[a student|o]].",
        "note": {
         "vi": "Xong.",
         "zh": "完成。"
@@ -270,6 +301,29 @@
     },
     {
      "pause": 2
+    }
+   ],
+   "legend": [
+    {
+     "k": "s",
+     "l": {
+      "vi": "Chủ ngữ",
+      "zh": "主詞"
+     }
+    },
+    {
+     "k": "v",
+     "l": {
+      "vi": "am / is / are",
+      "zh": "am / is / are"
+     }
+    },
+    {
+     "k": "o",
+     "l": {
+      "vi": "Thông tin về chủ ngữ",
+      "zh": "說明主詞的資訊"
+     }
     }
    ]
   },
@@ -363,9 +417,9 @@
     }
    ],
    "examples": [
-    "I [[am]] Anna.",
-    "She [[is]] a teacher.",
-    "We [[are]] a family."
+    "[[I|s]] [[am|v]] [[Anna|o]].",
+    "[[She|s]] [[is|v]] [[a teacher|o]].",
+    "[[We|s]] [[are|v]] [[a family|o]]."
    ],
    "script": [
     {

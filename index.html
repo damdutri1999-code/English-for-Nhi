@@ -1305,6 +1305,13 @@ html[data-fx] .nspin{animation:dnSpin .8s cubic-bezier(.3,1.4,.5,1) both}
 .gvnote{margin:10px 0 2px; padding:10px 14px; border-radius:14px; background:#eef6ff; border:2px solid #b9d7f2; font-weight:700; color:var(--ink)}
 .gvthink{display:flex; gap:8px; align-items:center; justify-content:center; height:40px} .gvthink i{width:10px; height:10px; border-radius:50%; background:var(--p300,#e58aa8); animation:gvdot 1.2s infinite ease-in-out} .gvthink i:nth-child(2){animation-delay:.2s} .gvthink i:nth-child(3){animation-delay:.4s}
 @keyframes gvdot{0%,80%,100%{opacity:.25; transform:scale(.7)}40%{opacity:1; transform:scale(1.1)}}
+.gvmk.k-s{background:#d6e6ff; border-bottom:3px solid #2f6bc4; border-radius:6px 6px 0 0} .gvmk.k-v{background:#ffd5e2; border-bottom:4px double #b83a66; border-radius:6px 6px 0 0; font-weight:800} .gvmk.k-o{background:#d9f1d6; border-bottom:3px dotted #2f8a45; border-radius:6px 6px 0 0} .gvmk.k-t{background:#ffe5c4; border-bottom:3px dashed #cf7a1f; border-radius:6px 6px 0 0}
+.gvlegend{display:flex; gap:8px; flex-wrap:wrap; margin:0 0 10px} .gvlegend .gvmk{font-size:.9rem; padding:2px 10px}
+.gvsub{background:#d6e6ff; border-bottom:3px solid #2f6bc4; border-radius:10px 10px 0 0} .gvslot.ok{background:#ffd5e2; color:var(--ink); border-bottom:4px double #b83a66} .gvaft{background:#d9f1d6; border-bottom:3px dotted #2f8a45; border-radius:8px 8px 0 0; padding:0 8px}
+.gvimgs{display:grid; gap:10px; margin:0 0 12px} .gvimgs.n1{grid-template-columns:minmax(0,1fr)} .gvimgs.n2{grid-template-columns:repeat(2,minmax(0,1fr))} .gvimgs.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gvfig{margin:0; text-align:center} .gvfig img{display:block; width:100%; max-height:210px; object-fit:contain; border-radius:14px; background:#fff; border:2px solid var(--line)} .gvbt .gvfig img{max-height:120px}
+.gvfl{font-weight:800; margin-top:4px} .gvcr{display:block; color:var(--ink2); font-size:.68rem; opacity:.8}
+@media (max-width:520px){.gvimgs.n3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -1865,7 +1872,7 @@ function compileWeek(j){
     if (c) CH[id] = { title:c.title || "Challenge", stages:(c.stages || []).map((g, gi) => ({ title:g.title, sets:(g.sets || []).map((x, xi) => prepSet(x, id+".c"+gi+"."+xi, false)) })) };
     else delete CH[id];
   });
-  WEEKS[n] = { id:n, title:j.title, grammar:j.grammar, subs, sessions, json:true, level:j.level || "", focus:j.focus || "", vocabList:vlist, gv:(j.grammarVideo && Array.isArray(j.grammarVideo.scenes)) ? j.grammarVideo : null };
+  WEEKS[n] = { id:n, title:j.title, grammar:j.grammar, subs, sessions, json:true, level:j.level || "", focus:j.focus || "", vocabList:vlist, gv:(j.grammarVideo && (Array.isArray(j.grammarVideo.scenes) || Array.isArray(j.grammarVideo.parts))) ? j.grammarVideo : null };
 }
 function unloadWeek(n){
   clearStepCache();
@@ -3868,7 +3875,7 @@ function nhiPlanEl(ti){
 let homePlanOpen = false;
 function homeActsEl(ti){
   const gw = gvPick(), sub = h("small",null, TX("Đang kiểm tra...","Checking...","檢查中..."));
-  const paint = () => { const ws = gvWeeks(), n = gvPick(), d = (S.gv || {})[n];
+  const paint = () => { const ws = gvWeeks(), n = gvPick(), d = Object.keys(S.gv || {}).some(k => k === String(n) || k.startsWith(n+"#"));
     sub.textContent = !ws.length ? TX("Chưa có video, Thầy sẽ tải lên sớm","No video yet","還沒有影片") : (d ? TX("Đã học xong. Bấm để xem lại.","Done. Tap to watch again.","已完成，點選可重看。") : TX(wTxt(n)+": video có bài tập tương tác","Video with interactive tasks","附互動練習的影片")); };
   const gram = h("a",{class:"hact",href:"#/gram"}, h("span",{class:"hic"}, "#i:play"), h("span",{class:"hat"}, h("b",null,TX("Học kiến thức ngữ pháp của tuần","Learn this week's grammar","學習本週文法")), sub));
   const plan = h("button",{class:"hact"+(homePlanOpen ? " on" : ""),type:"button","aria-expanded":homePlanOpen ? "true" : "false"}, h("span",{class:"hic"}, "#i:calendar"), h("span",{class:"hat"}, h("b",null,TX("Thực hành theo lịch tuần","Practice by the weekly schedule","依本週課表練習")), h("small",null, TX("Từ vựng, bài học và thử thách từng ngày","Vocabulary, lessons and challenges by day","每天的單字、課程與挑戰"))), h("span",{class:"hch"}, homePlanOpen ? "▲" : "▼"));
@@ -5039,7 +5046,7 @@ function gvIndex(){ if (GV.p) return GV.p;
   return GV.p; }
 const gvWeeks = () => { const s = new Set(GV.idx || []); Object.keys(WEEKS).forEach(n => { if (WEEKS[n] && WEEKS[n].gv) s.add(+n); }); return [...s].sort((a, b) => a - b); };
 function gvLoad(n){ if (GV.vid[n]) return Promise.resolve(GV.vid[n]); const W = WEEKS[n]; if (W && W.gv) return Promise.resolve(GV.vid[n] = W.gv);
-  return fetch("gram/"+(n === "example" ? "example-video" : "week-"+n)+".json",{cache:"no-cache"}).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { if (j && Array.isArray(j.scenes)) GV.vid[n] = j; else j = null; return j; }); }
+  return fetch("gram/"+(n === "example" ? "example-video" : "week-"+n)+".json",{cache:"no-cache"}).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { if (j && (Array.isArray(j.scenes) || Array.isArray(j.parts))) GV.vid[n] = j; else j = null; return j; }); }
 function gvPick(){ const ws = gvWeeks(), cur = weekNo(); if (!ws.length) return 0; return ws.includes(cur) ? cur : (ws.filter(n => n <= cur).pop() || ws[0]); }
 function gvVoice(){ try { const vs = speechSynthesis.getVoices(), pre = DAN ? ["zh-tw","zh-hk","zh-cn","zh"] : ["vi"]; for (const p of pre){ const v = vs.find(x => x.lang.replace("_","-").toLowerCase().startsWith(p)); if (v) return v; } } catch(e){} return null; }
 const gl = o => o == null ? "" : typeof o === "string" ? o : (DAN ? (o.zh || o.vi || o.en || "") : (o.vi || o.en || ""));
@@ -5079,7 +5086,10 @@ function gramView(arg){
     gvLoad(n).then(V => { if (!V){ empty(TX("Không mở được video của tuần "+n+".","Could not open the video for week "+n+".","無法開啟第 "+n+" 週的影片。")); return; } gvIntro(root, V, n); }); });
   return root;
 }
-function gvIntro(root, V, wk){
+function gvIntro(root, V0, wk){
+  const parts = Array.isArray(V0.parts) && V0.parts.length ? V0.parts : null;
+  if (parts && parts.length > 1) return gvParts(root, V0, parts, wk);
+  const V = parts ? parts[0] : V0;
   const ws = gvWeeks().filter(x => x !== wk), d = (S.gv || {})[wk], steps = [["context","Xem ví dụ","See examples","看例句"],["elicit","Tự để ý","Notice","自己觀察"],["rule","Rút ra cấu trúc","Build the rule","整理句型"],["transform","Xem câu biến đổi","See the change","看句子變化"],["practice","Luyện ngay","Practice now","馬上練習"],["recap","Ôn lại","Recap","回顧"]];
   const voiceNote = h("div",{class:"gvvn",hidden:true}); const chkV = () => { let ok = !!gvVoice(); try { if (!("speechSynthesis" in window)) ok = false; } catch(e){}
     voiceNote.hidden = ok; voiceNote.textContent = ok ? "" : TX("Máy này chưa có giọng đọc tiếng Việt nên sẽ không nghe được lời giảng. Bật nút CC để xem phụ đề, hoặc mở video trên Chrome, Edge, Safari hoặc điện thoại có cài giọng tiếng Việt để nghe lời giảng.","This device has no Chinese (Mandarin) voice, so you will not hear the narration. Turn on CC for subtitles, or open the video in Chrome, Edge or Safari with a Mandarin voice installed.","這台裝置沒有國語語音，聽不到講解。可開啟 CC 字幕，或用已安裝國語語音的 Chrome、Edge 或 Safari 開啟。"); };
@@ -5094,7 +5104,18 @@ function gvIntro(root, V, wk){
       d ? h("p",{class:"small",style:"font-weight:800"}, TX("Bạn đã học xong video này"+(d.t ? ", đúng ngay lần đầu "+d.r+"/"+d.t+" câu" : "")+".","You finished this video"+(d.t ? ": "+d.r+"/"+d.t+" right first time" : "")+".","你已看完這部影片"+(d.t ? "，第一次就答對 "+d.r+"/"+d.t+" 題" : "")+"。")) : null, start),
     ws.length ? h("div",{class:"card",style:"margin-top:12px"}, h("b",null,TX("Video của các tuần khác","Other weeks","其他週的影片")), h("div",{class:"chips",style:"margin-top:8px"}, ws.map(n => h("a",{class:"pill",href:"#/gram/"+n,style:"text-decoration:none"}, wTxt(n))))) : null);
 }
-function gvPlay(root, V, wk){
+function gvParts(root, V0, parts, wk){
+  const ws = gvWeeks().filter(x => x !== wk), dn = i => (S.gv || {})[wk+"#"+(i+1)];
+  root.replaceChildren(h("a",{class:"btn soft",href:"#/home"},"← "+TX("Trang chủ","Home","首頁")),
+    h("div",{class:"card tint gvintro",style:"margin-top:14px"}, h("div",{class:"small muted"}, (wk === "example" ? "Bản mẫu" : wTxt(wk))), h("h1",{style:"margin:2px 0 6px"}, gl(V0.title) || TX("Ngữ pháp của tuần","This week's grammar","本週文法")),
+      h("p",{class:"small muted"}, TX("Tuần này có "+parts.length+" điểm ngữ pháp, mỗi điểm một video ngắn. Học lần lượt từng phần nhé.","This week has "+parts.length+" grammar points, one short video each.","本週有 "+parts.length+" 個文法重點，每個重點一支短影片。")),
+      parts.map((P, i) => { const d = dn(i), b = h("button",{class:"btn"+(d ? " soft" : ""),type:"button"}, d ? TX("Xem lại","Watch again","再看一次") : TX("Bắt đầu","Start","開始"));
+        b.addEventListener("click", () => { GA.init(); gvPlay(root, P, wk+"#"+(i+1), "#/gram/"+wk); });
+        return h("div",{class:"card",style:"margin-top:10px"}, h("div",{class:"row",style:"align-items:center;gap:10px"}, h("span",{class:"pill"}, String(i + 1)), h("div",{class:"grow"}, h("b",null, gl(P.title) || P.point), P.point ? h("div",{class:"small muted"}, P.point) : null,
+          d ? h("div",{class:"small",style:"font-weight:800"}, TX("Đã học"+(d.t ? ", đúng ngay lần đầu "+d.r+"/"+d.t : ""),"Done"+(d.t ? ": "+d.r+"/"+d.t+" right first time" : ""),"已完成"+(d.t ? "，第一次就答對 "+d.r+"/"+d.t+" 題" : ""))) : null), b)); })),
+    ws.length ? h("div",{class:"card",style:"margin-top:12px"}, h("b",null,TX("Video của các tuần khác","Other weeks","其他週的影片")), h("div",{class:"chips",style:"margin-top:8px"}, ws.map(n => h("a",{class:"pill",href:"#/gram/"+n,style:"text-decoration:none"}, wTxt(n))))) : null);
+}
+function gvPlay(root, V, wk, more){
   const sc = V.scenes; let si = 0, tok = 0, paused = false; const sco = { r:0, t:0 };
   const snd = { music:GA.get(GA.KM), voice:GA.get(GA.KN), subs:(() => { try { return localStorage.getItem("a1-gv-subs") === "1"; } catch(e){ return false; } })() };
   const segs = sc.map(() => h("i",null)), cap = h("div",{class:"gvcap"}), stage = h("div",{class:"gvstage"}), fb = h("div",{class:"gvfb",hidden:true}), ctl = h("div",{class:"gvctl"});
@@ -5120,20 +5141,25 @@ function gvPlay(root, V, wk){
     return new Promise(res => { stopAudio(); const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = .95; let fin = false; const f = () => { if (!fin){ fin = true; res(alive(T)); } }; u.onend = f; u.onerror = f; setTimeout(f, dwell * 3 + 2500); try { speechSynthesis.speak(u); } catch(e){ f(); } }); };
   const sayEn = (T, text) => { const dwell = Math.max(900, text.length * 70); if (!snd.voice) return sleep(T, dwell);
     return new Promise(res => { let fin = false; const f = ok => { if (fin) return; fin = true; res(ok ? alive(T) : sleep(T, 500)); }; if (!playAudio({ text, rate:.85 }, ok => f(ok))) f(false); setTimeout(() => f(true), dwell * 3 + 3000); }); };
-  const clean = t => String(t || "").replace(/\[\[|\]\]/g, "");
-  const marks = t => String(t || "").split(/(\[\[.*?\]\])/).map(p => /^\[\[.*\]\]$/.test(p) ? h("mark",{class:"gvmk"}, p.slice(2, -2)) : p);
+  const clean = t => String(t || "").replace(/\[\[(.*?)\]\]/g, (m, x) => x.replace(/\|[a-z]$/, ""));
+  /* đánh dấu màu: [[chữ]] nhấn chung, [[chữ|s]] chủ ngữ (xanh dương, gạch chân liền), [[chữ|v]] động từ hoặc điểm ngữ pháp (hồng, gạch đôi), [[chữ|o]] tân ngữ hoặc phần bổ nghĩa (xanh lá, gạch chấm), [[chữ|t]] thời gian hoặc trạng từ (cam, gạch lượn) */
+  const marks = t => String(t || "").split(/(\[\[.*?\]\])/).map(p => { if (!/^\[\[.*\]\]$/.test(p)) return p; const m = /^(.*?)(?:\|([a-z]))?$/.exec(p.slice(2, -2)); return h("mark",{class:"gvmk"+(m[2] ? " k-"+m[2] : "")}, m[1]); });
+  const imgEl = o => { if (!o || !o.url) return null; const f = h("figure",{class:"gvfig"}), im = h("img",{src:o.url,alt:gl(o.alt) || "",loading:"lazy",referrerpolicy:"no-referrer"});
+    im.addEventListener("error", () => f.remove()); f.append(im); if (o.label) f.append(h("figcaption",{class:"gvfl"}, gl(o.label))); if (o.credit) f.append(h("small",{class:"gvcr"}, o.credit)); return f; };
+  const visual = s => { const a = (s.images || []).concat(s.image ? [s.image] : []).map(imgEl).filter(Boolean); return a.length ? h("div",{class:"gvimgs n"+Math.min(a.length, 3)}, a) : null; };
+  const legend = s => (s.legend && s.legend.length) ? h("div",{class:"gvlegend"}, s.legend.map(x => h("span",{class:"gvmk k-"+x.k}, gl(x.l)))) : null;
   const flash = (ok, t) => { fb.hidden = !t; fb.className = "gvfb "+(ok ? "ok" : "bad"); fb.textContent = t || ""; if (t) (ok ? GA.ok : GA.bad)(); };
   const shake = el => { el.classList.remove("gvsh"); void el.offsetWidth; el.classList.add("gvsh"); };
   const nextBtn = (T, label) => new Promise(res => { const b = h("button",{class:"btn gvnext",type:"button"}, label || TX("Tiếp tục","Continue","繼續")); b.addEventListener("click", () => { ctl.replaceChildren(); res(alive(T)); }); ctl.replaceChildren(b); });
   const norm = t => String(t || "").toLowerCase().replace(/[.,!?;:"“”]/g, "").replace(/\s+/g, " ").trim();
-  const title = s => h("div",{class:"gvt"}, h("span",{class:"pill"}, ({context:TX("Ví dụ","Examples","例句"),elicit:TX("Để ý","Notice","觀察"),ccq:TX("Kiểm tra ý nghĩa","Check meaning","確認意思"),rule:TX("Cấu trúc","Structure","句型"),transform:TX("Biến đổi","Transform","變化"),practice:TX("Luyện ngay","Practice","練習"),recap:TX("Ôn lại","Recap","回顧")})[s.type] || ""), s.title ? h("b",null, gl(s.title)) : null);
+  const title = s => h("div",{class:"gvhead"}, h("div",{class:"gvt"}, h("span",{class:"pill"}, ({context:TX("Ví dụ","Examples","例句"),elicit:TX("Để ý","Notice","觀察"),ccq:TX("Kiểm tra ý nghĩa","Check meaning","確認意思"),rule:TX("Cấu trúc","Structure","句型"),transform:TX("Biến đổi","Transform","變化"),practice:TX("Luyện ngay","Practice","練習"),recap:TX("Ôn lại","Recap","回顧")})[s.type] || ""), s.title ? h("b",null, gl(s.title)) : null), legend(s), visual(s));
   const first = (ok) => { sco.t++; if (ok) sco.r++; };
 
   async function sContext(T, s){ const board = h("div",{class:"gvboard"}); stage.replaceChildren(title(s), board);
     if (!(await narr(T, s.script))) return; const who = {}; let k = 0;
     for (const b of s.beats || []){ const nm = b.who || "", side = nm ? (who[nm] == null ? (who[nm] = k++ % 2) : who[nm]) : 0;
-      board.append(h("div",{class:"gvbub s"+side}, nm ? h("span",{class:"gvav"}, nm.charAt(0)) : null, h("div",{class:"gvbt"}, nm ? h("small",{class:"gvwho"}, nm) : null, h("b",null, b.en), gl(b) !== b.en ? h("small",null, gl(b)) : null)));
-      GA.pop(); board.lastChild.scrollIntoView({block:"nearest",behavior:"smooth"}); if (!(await sayEn(T, b.en)) || !(await sleep(T, 450))) return; }
+      board.append(h("div",{class:"gvbub s"+side}, nm ? h("span",{class:"gvav"}, nm.charAt(0)) : null, h("div",{class:"gvbt"}, imgEl(b.image), nm ? h("small",{class:"gvwho"}, nm) : null, h("b",null, marks(b.en)), gl(b) !== b.en ? h("small",null, gl(b)) : null)));
+      GA.pop(); board.lastChild.scrollIntoView({block:"nearest",behavior:"smooth"}); if (!(await sayEn(T, clean(b.en))) || !(await sleep(T, 450))) return; }
     if (!(await narr(T, s.scriptAfter))) return; await nextBtn(T); }
 
   async function sElicit(T, s){ const targets = new Set((s.pick || []).map(x => x.toLowerCase())); let found = 0, need = 0, miss = 0, fin = false;
@@ -5195,7 +5221,7 @@ function gvPlay(root, V, wk){
     for (const p of s.points || []){ list.append(h("li",null, marks(gl(p)))); GA.pop(); if (!(await sleep(T, 700))) return; }
     for (const e of s.examples || []){ ex.append(h("div",{class:"gvsent"}, marks(e))); GA.pop(); if (!(await sayEn(T, clean(e)))) return; if (!(await sleep(T, 250))) return; }
     if (sco.t) stage.append(note(TX("Đúng ngay lần đầu: "+sco.r+" / "+sco.t+" câu","Right the first time: "+sco.r+" / "+sco.t,"第一次就答對："+sco.r+" / "+sco.t+" 題"))); if (!(await narr(T, s.scriptAfter))) return;
-    const fin = h("button",{class:"btn gvnext",type:"button"}, TX("Hoàn thành video","Finish","完成影片")); fin.addEventListener("click", () => { (S.gv || (S.gv = {}))[wk] = { at:dkey(new Date()), r:sco.r, t:sco.t }; save(); GA.fanfare(); GA.music(false); stage.replaceChildren(h("div",{class:"gvdone"}, mascot("cheer"), h("h2",null, TX("Giỏi lắm!","Great job!","太棒了！")), h("p",{class:"muted"}, sco.t ? TX("Bạn đúng ngay lần đầu "+sco.r+" / "+sco.t+" câu.","You got "+sco.r+" / "+sco.t+" right first time.","你第一次就答對 "+sco.r+" / "+sco.t+" 題。") : ""), h("a",{class:"btn",href:"#/home"}, TX("Về trang chủ","Back home","回首頁")))); ctl.replaceChildren(); setCap(""); });
+    const fin = h("button",{class:"btn gvnext",type:"button"}, TX("Hoàn thành video","Finish","完成影片")); fin.addEventListener("click", () => { (S.gv || (S.gv = {}))[wk] = { at:dkey(new Date()), r:sco.r, t:sco.t }; save(); GA.fanfare(); GA.music(false); stage.replaceChildren(h("div",{class:"gvdone"}, mascot("cheer"), h("h2",null, TX("Giỏi lắm!","Great job!","太棒了！")), h("p",{class:"muted"}, sco.t ? TX("Bạn đúng ngay lần đầu "+sco.r+" / "+sco.t+" câu.","You got "+sco.r+" / "+sco.t+" right first time.","你第一次就答對 "+sco.r+" / "+sco.t+" 題。") : ""), h("div",{class:"row",style:"justify-content:center;gap:8px"}, more ? h("a",{class:"btn soft",href:more}, TX("Các phần khác","Other parts","其他部分")) : null, h("a",{class:"btn",href:"#/home"}, TX("Về trang chủ","Back home","回首頁"))))); ctl.replaceChildren(); setCap(""); });
     ctl.replaceChildren(fin); }
 
   const RUN = { context:sContext, elicit:sElicit, ccq:sCcq, rule:sRule, transform:sTransform, practice:sPractice, recap:sRecap };
