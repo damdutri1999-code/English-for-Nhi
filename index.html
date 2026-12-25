@@ -1317,6 +1317,12 @@ html[data-fx] .nspin{animation:dnSpin .8s cubic-bezier(.3,1.4,.5,1) both}
 .tstart{text-align:center}.tintro{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:5}.tq{margin-top:12px}.tqh{display:flex;gap:10px;align-items:flex-start}.tnum{flex:none;min-width:30px;height:30px;border-radius:50%;background:var(--p100);border:2px solid var(--p200);display:inline-flex;align-items:center;justify-content:center;font-weight:800}.tctx{background:var(--p50,#fafafa);border-left:4px solid var(--p200);padding:8px 12px;margin:8px 0;border-radius:8px}.troline{min-height:48px;display:flex;flex-wrap:wrap;gap:6px;padding:8px;border:2px dashed var(--p200);border-radius:12px;margin:8px 0}.tsub{text-align:center;margin:18px 0 90px}.tres{padding-bottom:20px}.tres{text-align:center}.tpct{font-size:56px;font-weight:900;line-height:1.1}.tres.pass{border:3px solid currentColor}.tres.fail{border:3px dashed currentColor}.tmsg{font-weight:700;margin:4px 0}.twrap{overflow-x:auto}.ttab{width:100%;border-collapse:collapse;font-size:14px}.ttab th,.ttab td{border-bottom:1px solid #ddd;padding:8px;text-align:left;vertical-align:top}.ttab tr.bad td{background:rgba(214,60,60,.16)}.ttab tr.ok td{background:rgba(46,160,80,.14)}.ttab th,.ttab td{color:inherit}.tmark{display:inline-block;padding:0 6px;border-radius:6px;border:2px solid currentColor;font-size:12px}.ttab tr.bad .tmark{border-style:double;border-width:4px;text-decoration:underline;font-weight:900}
 .tdrow{display:flex;gap:12px;padding:6px 0;border-top:1px dashed var(--line)}.tdrow:first-of-type{border-top:0}.tdk{flex:none;width:92px;color:var(--ink2,#777);font-size:.9rem}.tdv{flex:1;min-width:0}.hcover{max-width:640px;margin:0 auto}.learnhead .bar{height:10px;border-radius:99px;background:var(--p100,#eee);overflow:hidden;margin-top:6px}.learnhead .bar i{display:block;height:100%;background:var(--p400,#d66a94)}.wkchips{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 4px}.wkchip{flex:none;min-width:84px;text-align:left;font:inherit;color:var(--ink);background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:8px 10px;cursor:pointer}.wkchip.on{border-color:var(--p400,#d66a94);background:var(--p100,#ffe3ec);box-shadow:0 0 0 2px var(--p300,#e58aa8) inset}.wkchip.cur b::after{content:" •"}.wkchip small{display:block;color:var(--ink2,#777)}.wkbar{display:block;height:5px;border-radius:9px;background:rgba(128,128,128,.25);margin-top:5px;overflow:hidden}.wkbar i{display:block;height:100%;background:currentColor}
 .vstudy{flex-direction:column;align-items:stretch;border-top:0;text-align:center;gap:6px}.vstudy .say{align-self:center;width:54px;height:54px;font-size:1.5rem}.vstudy .vwl,.vstudy .vwr{flex:none;width:100%}.vstudy .vwb{font-size:2.1rem}.vstudy .vmean{font-size:1.25rem;font-weight:700}.vstudy .boxdots{display:none}.vpick{cursor:pointer}.vpick .nbpick{width:22px;height:22px;flex:none}.vsum .vrow:first-of-type{border-top:0}
+/* v165: dùng tối đa chiều ngang, không thu hẹp canh giữa (Nhi, Danny; Trí giữ bố cục riêng) */
+html:not([data-learner=tri]) body:not(.admin) .wrap{max-width:none !important; width:100%; margin:0 !important; padding-left:max(16px,2.2vw) !important; padding-right:max(16px,2.2vw) !important}
+html:not([data-learner=tri]) .gv, html:not([data-learner=tri]) .hcover, html:not([data-learner=tri]) .vnarrow, html:not([data-learner=tri]) .hkb, html:not([data-learner=tri]) .hlist{max-width:none}
+html:not([data-learner=tri]) body.immersive .wrap > div.gv{display:block}
+html:not([data-learner=tri]) .tabs{max-width:none; left:max(12px,2.2vw); right:max(12px,2.2vw)}
+@media (min-width:900px){ html:not([data-learner=tri]) .tabs{left:50%; right:auto; transform:translateX(-50%); width:min(720px,92vw)} }
 </style>
 </head>
 <body>
@@ -1580,7 +1586,7 @@ function constellationEl(list){
     + '<div class="cb"><i style="width:'+Math.round(nDone/6*100)+'%"></i></div>'+(SCH ? "" : '<div class="corner">'+mascotSVG(nDone >= 6 ? "cheer" : "happy", other)+'</div>');
   return el;
 }
-const WEB_VER = "v164";
+const WEB_VER = "v165";
 function applyBrand(){
   document.getElementById("logo").innerHTML = mascotSVG("happy", null, true);
   applyTheme(themeKind());
