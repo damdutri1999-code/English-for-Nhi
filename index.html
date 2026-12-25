@@ -3999,6 +3999,7 @@ function nhiPlanEl(ti, wkSel){
 const isRevWeek = w => NHIFAM && (Number(w) - 1) % 3 === 2;
 let learnWeek = null;
 const DAYEN = ["Mon","Tue","Wed","Thu","Fri","Sat"], DAYZH = ["週一","週二","週三","週四","週五","週六"];
+const WEB_VER = "v163";
 function homeCover(){
   const ti = todayInfo(), wk = ti.week || weekNo(), W = WEEKS[wk] || {}, stub = !WEEKS[wk] || W.stub, nm = learnerName(), sk = streak();
   const note = S.teacherNote && !S.teacherNote.read ? S.teacherNote : null, rev = isRevWeek(wk);
@@ -4024,12 +4025,13 @@ function homeCover(){
   const sub = h("small",null, "");
   const paint = () => { const ws = gvWeeks(), n = gvPick(); if (rev){ const hv = ws.includes(wk); gram.hidden = !hv; revNote.textContent = revTx(hv); } const d = Object.keys(S.gv || {}).some(k => k === String(n) || k.startsWith(n+"#"));
     sub.textContent = !ws.length ? TX("Chưa có video, Thầy sẽ tải lên sớm","No video yet","還沒有影片") : (d ? TX("Đã học xong. Bấm để xem lại.","Done. Tap to watch again.","已完成，點選可重看。") : TX(wTxt(n)+": video có bài tập tương tác","Video with interactive tasks","附互動練習的影片")); };
-  const gram = stub ? null : h("a",{class:"hact",href:"#/gram",hidden:rev}, h("span",{class:"hic"}, "#i:play"), h("span",{class:"hat"}, h("b",null,TX("Học kiến thức ngữ pháp của tuần","Learn this week's grammar","學習本週文法")), sub));
+  const gram = h("a",{class:"hact",href:"#/gram",hidden:rev}, h("span",{class:"hic"}, "#i:play"), h("span",{class:"hat"}, h("b",null,TX("Học kiến thức ngữ pháp của tuần","Learn this week's grammar","學習本週文法")), sub));
   const plan = h("a",{class:"hact",href:"#/learn"}, h("span",{class:"hic"}, "#i:calendar"), h("span",{class:"hat"}, h("b",null,TX("Thực hành theo lịch tuần","Practice by the weekly schedule","依本週課表練習")), h("small",null, TX("Chọn tuần, xem tiến độ, tiếp tục hoặc bắt đầu","Choose a week, see your progress, continue or start","選擇週次、查看進度、繼續或開始"))));
-  if (gram){ paint(); gvIndex().then(paint); }
+  paint(); gvIndex().then(paint);
   return h("div",{class:"hcover"}, hello,
     note ? h("div",{class:"card sticky"}, h("div",{class:"small muted"},"💌 Lời nhắn cho "+nm), h("p",{style:"margin:6px 0 10px;font-weight:700"}, note.text), h("button",{class:"btn soft",type:"button",onClick:() => { S.teacherNote.read = true; save(); route(); }},"Đã đọc")) : null,
-    today, h("div",{class:"hacts",style:"margin-top:14px"}, gram, plan));
+    today, h("div",{class:"hacts",style:"margin-top:14px"}, gram, plan),
+    h("div",{class:"small muted",style:"text-align:center;margin:18px 0 6px"}, TX("Phiên bản web: ","Web version: ","網頁版本：") + WEB_VER));
 }
 function learnHead(){
   const ws = Object.keys(WEEKS).map(Number).filter(n => WEEKS[n] && !WEEKS[n].stub).sort((a, b) => a - b), cur = weekNo();
