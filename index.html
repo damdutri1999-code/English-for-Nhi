@@ -1257,7 +1257,7 @@ html[data-fx] .nspin{animation:dnSpin .8s cubic-bezier(.3,1.4,.5,1) both}
 /* trang chủ: hai nút lớn */
 .hacts{display:grid; gap:12px}
 .hact{display:flex; align-items:center; gap:14px; width:100%; text-align:left; font:inherit; color:var(--ink); background:var(--paper); border:2px solid var(--line); border-radius:22px; padding:16px 18px; cursor:pointer; text-decoration:none; box-shadow:0 4px 0 var(--line)}
-.hact:hover{border-color:var(--p300,#e58aa8)} .hact.on{background:var(--p100,#ffe3ec)}
+.hact[hidden]{display:none}.hact:hover{border-color:var(--p300,#e58aa8)} .hact.on{background:var(--p100,#ffe3ec)}
 .hact .hic{flex:none; width:52px; height:52px; border-radius:16px; display:grid; place-items:center; background:var(--p100,#ffe3ec); border:2px solid var(--line)}
 .hact .hic svg{width:28px; height:28px}
 .hact .hat{display:flex; flex-direction:column; min-width:0; flex:1} .hact .hat b{font-family:"Baloo 2","Nunito",sans-serif; font-size:1.12rem; line-height:1.25} .hact .hat small{color:var(--ink2); font-size:.85rem}
@@ -2181,6 +2181,22 @@ function prefetchContent(){   /* tải bài từ đám mây song song với đ�
   const ids = p => Array.from({length:30}, (_, i) => p + (i + 1));
   return Promise.all([DB.get(ids(LRN.cp)), LRN.id === "dan" ? DB.get(ids("w")).catch(() => []) : Promise.resolve([])]).then(([rows, nr]) => ({ rows, nr })).catch(e => { console.error(e); return null; });
 }
+/* Thay bài từ kho web: weeks/index.json dạng {"files":[...],"replace":{"3":<mốc ms>}} => tuần 3 chỉ lấy bài trong kho,
+   bỏ bài cũ trên máy và trên đám mây (cũ hơn mốc), xóa tiến độ tuần đó một lần trên mỗi máy. */
+let REPL_P = null;
+function replMap(){ if (REPL_P) return REPL_P;
+  REPL_P = fetch(LRN.dir + "/index.json", { cache:"no-cache" }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { const m = {}; const o = j && !Array.isArray(j) && j.replace ? j.replace : {};
+    Object.keys(o).forEach(k => { if (+k > 0 && +o[k] > 0) m[+k] = +o[k]; }); return m; });
+  return REPL_P; }
+async function replApply(){
+  const RP = await replMap(); let ch = false;
+  Object.keys(RP).forEach(k => { const n = +k, ts = RP[n], rs = S.settings.replaced || (S.settings.replaced = {});
+    if (rs[n] !== ts){ try { clearProgress({ week:n }); } catch(e){} rs[n] = ts; ch = true; save(); }
+    if (CONTENT[n] && (CONTENT[n].at || 0) < ts){ delete CONTENT[n]; ch = true; }
+    if (DELETED.has(n)){ DELETED.delete(n); ch = true; }
+    if (WEEKS[n] && WEEKS[n].src !== "static" && !CONTENT[n]){ unloadWeek(n); ch = true; } });
+  if (ch){ saveDeleted(); saveContentLocal(); }
+}
 async function loadContentCloud(pre){
   if (!Cloud.ready) return;
   let got = null; try { got = pre ? await pre : null; } catch(e){}
@@ -2190,8 +2206,10 @@ async function loadContentCloud(pre){
     const have = new Set(rows.map(r => parseInt(String(r.id).slice(1), 10)));
     got.nr.forEach(r => { const n = parseInt(String(r.id).slice(1), 10); if (!have.has(n) && !DELETED.has(n)) rows.push({ id:"d" + n, data:r.data, at:r.at }); });
   }
+  const RP = await replMap();
   rows.forEach(row => { try {
     const n = parseInt(String(row.id).slice(1), 10), d = row.data || {}, cur = CONTENT[n];
+    if (RP[n] && (row.at || 0) < RP[n]) return;
     if (cur && (cur.at || 0) >= (row.at || 0)) return;
     if (d.deleted || !d.json){ DELETED.add(n); saveDeleted(); if (cur){ delete CONTENT[n]; unloadWeek(n); } if (WEEKS[n] && WEEKS[n].src === "static") unloadWeek(n); return; }
     DELETED.delete(n); saveDeleted();
@@ -2210,7 +2228,7 @@ async function loadContentStatic(){
   try {
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 2500);
     const r = await fetch(LRN.dir + "/index.json", { cache:"no-cache", signal:ctl.signal }); clearTimeout(tm); if (!r.ok) return;
-    const list = await r.json();
+    let list = await r.json(); if (list && !Array.isArray(list)) list = Array.isArray(list.files) ? list.files : [];
     await Promise.all((Array.isArray(list) ? list : []).map(async f => { try {
       const j = await (await fetch(LRN.dir + "/" + String(f).replace(/[^\w.\-]/g, ""), { cache:"no-cache" })).json();
       if (!j || !Number.isInteger(j.week) || CONTENT[j.week] || DELETED.has(j.week) || validateWeek(j).E.length) return;
@@ -3986,6 +4004,9 @@ function homeCover(){
   const note = S.teacherNote && !S.teacherNote.read ? S.teacherNote : null, rev = isRevWeek(wk);
   const hello = h("div",{class:"hello"}, mascot(sk > 1 ? "cheer" : "happy"), h("div",{class:"bubble"}, TX("Chào "+nm+"! "+(sk > 1 ? "Bạn đã học "+sk+" ngày liên tiếp." : "Mỗi ngày "+DAYMIN+" phút thôi nhé."), "Hello "+nm+"! "+(sk > 1 ? sk+" days in a row." : DAYMIN+" minutes a day."), "嗨 "+nm+"！"+(sk > 1 ? "已連續學習 "+sk+" 天。" : "每天只要 "+DAYMIN+" 分鐘。"))));
   const row = (k, v) => h("div",{class:"tdrow"}, h("span",{class:"tdk"}, k), h("b",{class:"tdv"}, v));
+  const revNote = h("p",{class:"small muted",style:"margin:10px 0 0"}, "");
+  const revTx = hasV => (hasV ? "" : TX("Tuần ôn tập không có video ngữ pháp. ","Review weeks have no grammar video. ","複習週沒有文法影片。")) + TX("Thứ 2, 4, 6 ôn bài; Thứ 3, 5, 7 làm bài kiểm tra có điểm.","Mon, Wed, Fri: review. Tue, Thu, Sat: scored tests.","週一、三、五複習；週二、四、六做計分測驗。");
+  revNote.textContent = revTx(false);
   let today;
   if (stub) today = h("div",{class:"card tint"}, h("h2",null, TX("Chưa có bài học","No lessons yet","還沒有課程")), h("p",{class:"muted"}, TX("Thầy chưa tải bài lên. Khi có bài, thông tin hôm nay sẽ hiện ở đây.","Your teacher has not uploaded lessons yet.","老師還沒有上傳課程。")));
   else {
@@ -3994,16 +4015,16 @@ function homeCover(){
     today = h("div",{class:"card cover-today"},
       h("div",{class:"small muted"}, day ? TX(day.day+", hôm nay", DAYEN[wd]+", today", DAYZH[wd]+"，今天") : ti.state === "rest" ? TX("Hôm nay: Chủ nhật, ngày nghỉ","Today: Sunday, rest day","今天：星期日，休息") : TX("Hôm nay","Today","今天")),
       h("h2",{style:"margin:2px 0 10px"}, day ? day.title : TX("Nghỉ ngơi nhé","Take a rest","好好休息")),
-      row(TX("Tuần","Week","週"), TX("Tuần "+wk,"Week "+wk,"第 "+wk+" 週") + (rev ? TX(" (tuần ôn tập)"," (review week)","（複習週）") : "")),
+      row(TX("Tuần","Week","週"), TX("Tuần "+wk+(rev ? " (tuần ôn tập)" : ""),"Week "+wk+(rev ? " (review week)" : ""),"第 "+wk+" 週"+(rev ? "（複習週）" : ""))),
       row(TX("Chủ đề","Topic","主題"), W.title || ""),
       row(TX("Ngữ pháp","Grammar","文法"), W.grammar || ""),
       day ? row(TX("Hôm nay học","Today","今天"), kindTx) : null,
-      rev ? h("p",{class:"small muted",style:"margin:10px 0 0"}, TX("Tuần ôn tập không có video ngữ pháp. Thứ 2, 4, 6 ôn bài; Thứ 3, 5, 7 làm bài kiểm tra có điểm.","Review weeks have no grammar video. Mon, Wed, Fri: review. Tue, Thu, Sat: scored tests.","複習週沒有文法影片。週一、三、五複習；週二、四、六是計分測驗。")) : null);
+      rev ? revNote : null);
   }
   const sub = h("small",null, "");
-  const paint = () => { const ws = gvWeeks(), n = gvPick(), d = Object.keys(S.gv || {}).some(k => k === String(n) || k.startsWith(n+"#"));
+  const paint = () => { const ws = gvWeeks(), n = gvPick(); if (rev){ const hv = ws.includes(wk); gram.hidden = !hv; revNote.textContent = revTx(hv); } const d = Object.keys(S.gv || {}).some(k => k === String(n) || k.startsWith(n+"#"));
     sub.textContent = !ws.length ? TX("Chưa có video, Thầy sẽ tải lên sớm","No video yet","還沒有影片") : (d ? TX("Đã học xong. Bấm để xem lại.","Done. Tap to watch again.","已完成，點選可重看。") : TX(wTxt(n)+": video có bài tập tương tác","Video with interactive tasks","附互動練習的影片")); };
-  const gram = rev || stub ? null : h("a",{class:"hact",href:"#/gram"}, h("span",{class:"hic"}, "#i:play"), h("span",{class:"hat"}, h("b",null,TX("Học kiến thức ngữ pháp của tuần","Learn this week's grammar","學習本週文法")), sub));
+  const gram = stub ? null : h("a",{class:"hact",href:"#/gram",hidden:rev}, h("span",{class:"hic"}, "#i:play"), h("span",{class:"hat"}, h("b",null,TX("Học kiến thức ngữ pháp của tuần","Learn this week's grammar","學習本週文法")), sub));
   const plan = h("a",{class:"hact",href:"#/learn"}, h("span",{class:"hic"}, "#i:calendar"), h("span",{class:"hat"}, h("b",null,TX("Thực hành theo lịch tuần","Practice by the weekly schedule","依本週課表練習")), h("small",null, TX("Chọn tuần, xem tiến độ, tiếp tục hoặc bắt đầu","Choose a week, see your progress, continue or start","選擇週次、查看進度、繼續或開始"))));
   if (gram){ paint(); gvIndex().then(paint); }
   return h("div",{class:"hcover"}, hello,
@@ -5594,7 +5615,7 @@ async function boot(){
   const before = sig(), pre = prefetchContent();
   setTimeout(() => { if (LOADING){ LOADING = false; route(); } }, 4000);
   await Promise.all([initCloud(), nbCloud(), pre]); nbMigrate(); applyBrand();
-  await loadContentCloud(pre); await loadContentStatic(); LOADING = false;
+  await replApply(); await loadContentCloud(pre); await loadContentStatic(); LOADING = false;
   if (sig() !== before || LOADWAIT){ LOADWAIT = false;
     const hs = location.hash, page = hs.replace(/^#\/?/,"").split("/")[0] || "home";
     const adm = hs.replace(/^#\/?/,"").split("/")[1] || "overview";
